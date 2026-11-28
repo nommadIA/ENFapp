@@ -4,6 +4,8 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const rootDir = import.meta.dirname;
+
 export default defineConfig(() => {
   return {
     plugins: [
@@ -19,8 +21,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(rootDir, 'dist');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -48,7 +50,7 @@ export default defineConfig(() => {
               res.setHeader('Content-Type', 'application/json; charset=utf-8');
             }
             if (urlPath === '/auth/callback' || urlPath === '/auth/callback/') {
-              const cbFile = path.resolve(__dirname, 'public/auth/callback/index.html');
+              const cbFile = path.resolve(rootDir, 'public/auth/callback/index.html');
               if (fs.existsSync(cbFile)) {
                 res.setHeader('Content-Type', 'text/html; charset=utf-8');
                 res.setHeader('Cache-Control', 'no-store');
@@ -63,7 +65,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(rootDir, '.'),
       },
     },
     server: {

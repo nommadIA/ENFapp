@@ -13,8 +13,19 @@ if (!fs.existsSync(enfPublicDir)) {
   process.exit(0);
 }
 
-// 1. Sync root index.html
-fs.copyFileSync(path.join(rootDir, 'index.html'), path.join(enfPublicDir, 'index.html'));
+// 1. Sync compiled production index.html and bundled assets (fallback to root index.html)
+const distDir = path.join(rootDir, 'dist');
+const distIndex = path.join(distDir, 'index.html');
+fs.copyFileSync(
+  fs.existsSync(distIndex) ? distIndex : path.join(rootDir, 'index.html'),
+  path.join(enfPublicDir, 'index.html')
+);
+const distAssets = path.join(distDir, 'assets');
+if (fs.existsSync(distAssets)) {
+  const dstAssets = path.join(enfPublicDir, 'assets');
+  if (fs.existsSync(dstAssets)) fs.rmSync(dstAssets, {recursive: true, force: true});
+  fs.cpSync(distAssets, dstAssets, {recursive: true, force: true});
+}
 
 // 2. Sync PWA & deploy files from public/ into enfapp/public/
 const filesToMirror = [

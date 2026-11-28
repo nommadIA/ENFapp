@@ -1,4 +1,4 @@
-const V = 'enfapp-v15';
+const V = 'enfapp-v24';
 const SH = [
   '/',
   '/manifest.webmanifest',
@@ -65,7 +65,7 @@ self.addEventListener('fetch', (e) => {
           }
           return x;
         })
-        .catch(() => caches.match('/'))
+        .catch(() => caches.match('/').then((m) => m || new Response('Offline', { status: 503 })))
     );
     return;
   }
@@ -79,7 +79,7 @@ self.addEventListener('fetch', (e) => {
           }
           return x;
         })
-        .catch(() => h);
+        .catch(() => h || new Response('', { status: 503, statusText: 'Offline' }));
       return h || net;
     })
   );
@@ -204,6 +204,14 @@ function fmtYmd(dt) {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 }
 
+function parseLocalDateTime(ymd, hhmm) {
+  if (!ymd || !hhmm) return NaN;
+  const parts = String(hhmm).trim().split(':');
+  const hh = String(Number(parts[0]) || 0).padStart(2, '0');
+  const mm = String(Number(parts[1]) || 0).padStart(2, '0');
+  return new Date(`${String(ymd).trim()}T${hh}:${mm}:00`).getTime();
+}
+
 async function checkBgReminders() {
   try {
     const data = await getCacheJson('/__enfapp_shifts.json', null);
@@ -259,10 +267,10 @@ async function checkBgReminders() {
         if (!s || s.status === 'Cancelado') continue;
         // Lembrete 30 min antes do início do plantão
         if (s.data === todayStr && s.hini && s.status === 'Agendado') {
-          const startAt = new Date(todayStr + 'T' + s.hini + ':00').getTime();
+          const startAt = parseLocalDateTime(todayStr, s.hini);
           const minsLeft = (startAt - nowMs) / 60000;
           const sk = 'start|' + s.id + '|' + todayStr + '|' + s.hini;
-          if (!fired[sk] && minsLeft <= 35 && minsLeft >= -15) {
+          if (!isNaN(startAt) && !fired[sk] && minsLeft <= 45 && minsLeft >= -20) {
             fired[sk] = nowMs;
             changed = true;
             badgeInc++;
@@ -280,12 +288,39 @@ async function checkBgReminders() {
             });
           }
         }
+        // Aviso de término do plantão (quando não silenciado pelo usuário)
+        if (!s.nfim && s.data && s.hini && s.status !== 'Recebido') {
+          const durH = Number(s.dur) || 12;
+          const startAt = parseLocalDateTime(s.data, s.hini);
+          if (!isNaN(startAt)) {
+            const endAt = startAt + durH * 3600000;
+            const diffEnd = nowMs - endAt;
+            const ek = 'end|' + s.id + '|' + s.data + '|' + s.hini;
+            if (!fired[ek] && diffEnd >= 0 && diffEnd <= 90 * 60 * 1000) {
+              fired[ek] = nowMs;
+              changed = true;
+              badgeInc++;
+              await showNotifSafe('✅ Plantão finalizado · ENFapp', {
+                body: `Seu plantão (${[s.hc, s.pac].filter(Boolean).join(' · ') || 'Escala'}) terminou. Toque para atualizar o status.`,
+                icon: '/icon-192.png',
+                badge: '/icon-192.png',
+                tag: 'enfapp-end-' + s.id,
+                renotify: true,
+                timestamp: nowMs,
+                ...(silent ? { silent: true } : { silent: false, vibrate: NOTIF_VIBRATE }),
+                requireInteraction: true,
+                actions: [{ action: 'open', title: 'Atualizar status' }],
+                data: { url: '/?tab=plantoes&pdate=' + s.data, kind: 'shift_end' },
+              });
+            }
+          }
+        }
         // Lembrete de recebimento do plantão
         if (s.lem && s.rec === todayStr && s.status !== 'Recebido') {
           const rk = 'rec|' + s.id + '|' + s.rec;
           if (!fired[rk]) {
-            const at = new Date(s.rec + 'T' + (s.hrl || '08:00') + ':00').getTime();
-            if (nowMs >= at) {
+            const at = parseLocalDateTime(s.rec, s.hrl || '08:00');
+            if (!isNaN(at) && nowMs >= at) {
               fired[rk] = nowMs;
               changed = true;
               badgeInc++;
@@ -307,7 +342,7 @@ async function checkBgReminders() {
       }
     }
 
-    // Alarmes de medicamentos (horários normais + adiados)
+    // Alarmes de medicamentos (horários normais + adiados · janela de 90 min p/ resistir à economia de bateria do OS)
     if (Array.isArray(data.meds)) {
       const dow = now.getDay();
       const snooze = data.snooze || {};
@@ -325,7 +360,7 @@ async function checkBgReminders() {
           if (medLogKeys.has(medKey)) continue;
 
           const snzAt = Number(snooze[medKey]) || 0;
-          if (snzAt && nowMs >= snzAt && nowMs - snzAt <= 30 * 60 * 1000) {
+          if (snzAt && nowMs >= snzAt && nowMs - snzAt <= 90 * 60 * 1000) {
             const sk = 'snz|' + medKey + '|' + snzAt;
             if (!fired[sk]) {
               fired[sk] = nowMs;
@@ -352,9 +387,9 @@ async function checkBgReminders() {
 
           const mk = 'med|' + medKey;
           if (fired[mk]) continue;
-          const at = new Date(todayStr + 'T' + tm + ':00').getTime();
+          const at = parseLocalDateTime(todayStr, tm);
           const diff = nowMs - at;
-          if (diff >= 0 && diff <= 30 * 60 * 1000) {
+          if (!isNaN(at) && diff >= 0 && diff <= 90 * 60 * 1000) {
             fired[mk] = nowMs;
             changed = true;
             badgeInc++;
@@ -404,6 +439,37 @@ async function checkBgReminders() {
             requireInteraction: true,
             actions: [{ action: 'open', title: 'Ver financeiro' }],
             data: { url: '/?tab=fin', kind: 'bill_due' },
+          });
+        }
+      }
+    }
+
+    // Recebimentos avulsos previstos para hoje
+    if (Array.isArray(data.receivables)) {
+      const at8 = new Date(todayStr + 'T08:00:00').getTime();
+      if (nowMs >= at8) {
+        for (const r of data.receivables) {
+          if (!r || r.data !== todayStr) continue;
+          const rvk = 'recv|' + todayStr + '|' + (r.desc || '') + '|' + (r.valor || 0);
+          if (fired[rvk]) continue;
+          fired[rvk] = nowMs;
+          changed = true;
+          badgeInc++;
+          const valStr = (Number(r.valor) || 0).toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+          });
+          await showNotifSafe('💵 Recebimento previsto hoje · ENFapp', {
+            body: `${r.desc || 'Recebimento'}: ${valStr}`,
+            icon: '/icon-192.png',
+            badge: '/icon-192.png',
+            tag: 'enfapp-recv-' + todayStr,
+            renotify: true,
+            timestamp: nowMs,
+            ...(silent ? { silent: true } : { silent: false, vibrate: NOTIF_VIBRATE }),
+            requireInteraction: true,
+            actions: [{ action: 'open', title: 'Ver financeiro' }],
+            data: { url: '/?tab=fin', kind: 'recv_due' },
           });
         }
       }
@@ -529,13 +595,19 @@ self.addEventListener('notificationclick', (e) => {
     (async () => {
       await setBadgeSafe(0);
 
-      // Se o usuário tocou em "Adiar 10 min" direto na notificação, registra no cache local do SW imediatamente
-      if (medKey && action === 'snooze') {
+      // Ações rápidas direto na notificação mesmo com o app fechado
+      if (medKey && (action === 'snooze' || action === 'taken')) {
         try {
           const cached = await getCacheJson('/__enfapp_shifts.json', null);
           if (cached) {
             cached.snooze = cached.snooze || {};
-            cached.snooze[medKey] = Date.now() + 10 * 60 * 1000;
+            cached.medLog = Array.isArray(cached.medLog) ? cached.medLog : [];
+            if (action === 'snooze') {
+              cached.snooze[medKey] = Date.now() + 10 * 60 * 1000;
+            } else if (action === 'taken') {
+              if (!cached.medLog.includes(medKey)) cached.medLog.unshift(medKey);
+              delete cached.snooze[medKey];
+            }
             await putCacheJson('/__enfapp_shifts.json', cached);
           }
         } catch {}

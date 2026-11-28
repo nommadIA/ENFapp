@@ -7,11 +7,13 @@ import {GoogleGenAI, ThinkingLevel, Type} from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const isProd = process.env.NODE_ENV === 'production';
+const isProd =
+  process.env.NODE_ENV === 'production' ||
+  process.env.npm_lifecycle_event === 'start';
 const PORT = Number(process.env.PORT || 3000);
 
 function getAiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
   if (!apiKey) {
     throw new Error('Chave do serviço de reconhecimento não configurada no servidor.');
   }
@@ -29,13 +31,21 @@ async function startServer() {
   const app = express();
   app.use(express.json({limit: '12mb'}));
 
-  // CORS para chamadas /api/* vindas do APK Android (Capacitor https://localhost) ou PWA
+  // CORS para chamadas /api/* vindas do APK Android (Capacitor https://localhost), PWA ou APP_URL
+  const appOrigin = (() => {
+    try {
+      return process.env.APP_URL ? new URL(process.env.APP_URL).origin : '';
+    } catch {
+      return '';
+    }
+  })();
   app.use('/api', (req, res, next) => {
     const origin = String(req.headers.origin || '');
     const allowedOrigin =
       /^https?:\/\/localhost(?::\d+)?$/i.test(origin) ||
       /^capacitor:\/\/localhost$/i.test(origin) ||
-      /^ionic:\/\/localhost$/i.test(origin);
+      /^ionic:\/\/localhost$/i.test(origin) ||
+      (appOrigin && origin === appOrigin);
     if (allowedOrigin) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
@@ -47,6 +57,11 @@ async function startServer() {
       return;
     }
     next();
+  });
+
+  app.get('/api/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ok: true, status: 'ready'});
   });
 
   // Headers obrigatórios de PWA e Android App Links (Windows, Android, iOS)
@@ -178,7 +193,13 @@ async function startServer() {
         parsed = JSON.parse(rawText);
       } catch {
         const match = rawText.match(/\{[\s\S]*\}/);
-        if (match) parsed = JSON.parse(match[0]);
+        if (match) {
+          try {
+            parsed = JSON.parse(match[0]);
+          } catch {
+            parsed = {};
+          }
+        }
       }
 
       const nome = String(parsed.nome || '').trim();
@@ -209,7 +230,14 @@ async function startServer() {
   });
 
   // API: Transcrição Inteligente de Áudio para Evolução/Anotação de Enfermagem (PT-BR)
+  app.get('/api/transcribe-audio', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const key = Boolean(process.env.GEMINI_API_KEY || process.env.API_KEY);
+    res.status(key ? 200 : 503).json({ok: key, engine: 'gemini'});
+  });
+
   app.post('/api/transcribe-audio', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     try {
       const {audioBase64, mimeType, context} = req.body || {};
       if (!audioBase64 || typeof audioBase64 !== 'string') {
@@ -286,21 +314,36 @@ async function startServer() {
         {text: promptText},
       ];
 
-      let response;
-      try {
-        response = await ai.models.generateContent({
-          model: 'gemini-3.5-transcribe',
-          contents: {parts},
-        });
-      } catch (primaryErr) {
-        console.warn('[transcribe-audio] fallback to gemini-4-hydrogen:', primaryErr instanceof Error ? primaryErr.message : primaryErr);
-        response = await ai.models.generateContent({
+      let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise<never>((_resolve, reject) => {
+        timeoutHandle = setTimeout(
+          () => reject(new Error('Tempo limite excedido na transcrição.')),
+          20000
+        );
+      });
+
+      const response = await Promise.race([
+        ai.models.generateContent({
           model: 'gemini-4-hydrogen',
           contents: {parts},
-        });
+          config: {
+            thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
+          },
+        }),
+        timeoutPromise,
+      ]).finally(() => {
+        if (timeoutHandle) clearTimeout(timeoutHandle);
+      });
+
+      let rawText = typeof response.text === 'string' ? response.text : '';
+      if (!rawText && Array.isArray(response.candidates)) {
+        rawText = response.candidates
+          .flatMap((c) => c?.content?.parts || [])
+          .map((p) => (typeof p?.text === 'string' ? p.text : ''))
+          .join(' ');
       }
 
-      const text = String(response.text || '')
+      const text = rawText
         .replace(/^["“”'\s]+|["“”'\s]+$/g, '')
         .trim();
 
@@ -316,8 +359,11 @@ async function startServer() {
       const msg =
         err instanceof Error ? err.message : 'Erro ao transcrever o áudio.';
       console.error('[transcribe-audio]', msg);
-      res.status(500).json({
-        error: 'Não foi possível transcrever o áudio agora. Verifique sua conexão e tente gravar novamente.',
+      const isTimeout = /tempo limite/i.test(msg);
+      res.status(isTimeout ? 504 : 500).json({
+        error: isTimeout
+          ? 'A transcrição demorou mais que o esperado. Tente gravar um trecho menor ou tente novamente.'
+          : 'Não foi possível transcrever o áudio agora. Verifique sua conexão e tente gravar novamente.',
       });
     }
   });
@@ -351,11 +397,29 @@ async function startServer() {
       server: {middlewareMode: true, hmr: false},
       appType: 'spa',
     });
+    app.use('/api', (_req, res) => {
+      res.status(404).json({error: 'Rota de API não encontrada.'});
+    });
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    app.use('/api', (_req, res) => {
+      res.status(404).json({error: 'Rota de API não encontrada.'});
+    });
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders(res, filePath) {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (filePath.endsWith('sw.js') || filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.sendFile(path.resolve(distDir, 'index.html'));
     });
   }

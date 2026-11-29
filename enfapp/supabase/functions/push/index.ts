@@ -419,29 +419,289 @@ async function run(c: any) {
     }
 
     // 9. Notificações do Administrador / Pagamentos (user_notifications não lidas das últimas 24h)
+    const seenRefs = new Set<string>(items.map((x) => x.ref));
+    const pushItem = (it: {
+      ref: string;
+      title: string;
+      body: string;
+      isAlarm?: boolean;
+      extra?: Record<string, unknown>;
+    }) => {
+      if (seenRefs.has(it.ref)) return;
+      seenRefs.add(it.ref);
+      items.push(it);
+    };
+
     try {
       const since24h = new Date(nowMs - 24 * 3600e3).toISOString();
-      const { data: unotifs } = await a
+      let unotifs: any[] | null = null;
+      const qUn = await a
         .from("user_notifications")
-        .select("id,title,body,kind,created_at")
+        .select("id,title,body,kind,due_date,target_user_id,created_at")
         .eq("user_id", uid)
         .is("read_at", null)
         .gte("created_at", since24h)
-        .limit(10);
+        .limit(15);
+      if (!qUn.error) {
+        unotifs = qUn.data;
+      } else {
+        const qUnFb = await a
+          .from("user_notifications")
+          .select("id,title,body,kind,due_date,created_at")
+          .eq("user_id", uid)
+          .is("read_at", null)
+          .gte("created_at", since24h)
+          .limit(15);
+        unotifs = qUnFb.data;
+      }
       for (const un of unotifs ?? []) {
-        items.push({
-          ref: `un|${un.id}`,
+        const targetUid = un.target_user_id ? String(un.target_user_id) : "";
+        const isAdmNew =
+          un.kind === "novo_usuario" ||
+          /novo usu[aá]rio/i.test(String(un.title || ""));
+        const isAdm7d =
+          un.kind === "fim_teste" ||
+          /t[eé]rmino de 7 dias|7 dias/i.test(String(un.title || ""));
+        const ref =
+          isAdmNew && targetUid
+            ? `adm_new|${targetUid}`
+            : isAdm7d && targetUid
+              ? `adm_7d|${targetUid}|${un.due_date || hoje}`
+              : `un|${un.id}`;
+        const url = targetUid
+          ? `/?open_user=${encodeURIComponent(targetUid)}`
+          : "/";
+        pushItem({
+          ref,
           title: un.title || "Aviso · ENFapp",
           body: un.body || "",
           extra: {
-            kind: "admin",
-            tag: `un_${un.id}`,
-            url: "/",
+            kind: isAdmNew ? "novo_usuario" : isAdm7d ? "fim_teste" : "admin",
+            tag: targetUid ? ref.replace(/[^a-zA-Z0-9_-]/g, "_") : `un_${un.id}`,
+            url,
             requireInteraction: true,
+            ...(targetUid
+              ? { actions: [{ action: "open", title: "Ver usuário" }] }
+              : {}),
           },
         });
       }
     } catch {}
+
+    // 10. Monitor Exclusivo da Conta ADM Master com App Fechado (Novo Cadastro + Término de 7 Dias)
+    try {
+      const { data: myProf } = await a
+        .from("profiles")
+        .select("role,email")
+        .eq("id", uid)
+        .maybeSingle();
+      if (myProf?.role === "master") {
+        const diffDaysYmd = (targetYmd: string, baseYmd: string) => {
+          const t1 = Date.parse(targetYmd + "T12:00:00Z");
+          const t2 = Date.parse(baseYmd + "T12:00:00Z");
+          if (!Number.isFinite(t1) || !Number.isFinite(t2)) return 999;
+          return Math.round((t1 - t2) / 86400e3);
+        };
+        const addDaysYmd = (baseYmd: string, days: number) => {
+          const dt = new Date(baseYmd + "T12:00:00Z");
+          if (!Number.isFinite(dt.getTime())) return "";
+          dt.setUTCDate(dt.getUTCDate() + days);
+          return dt.toISOString().slice(0, 10);
+        };
+        const { data: allProfs } = await a
+          .from("profiles")
+          .select(
+            "id,nome,email,whatsapp,plan,status,plan_expires_at,trial_started_at,created_at,role"
+          )
+          .neq("role", "master")
+          .order("created_at", { ascending: false })
+          .limit(500);
+
+        const since60d = new Date(nowMs - 60 * 86400e3).toISOString();
+        const { data: existingAdmNotifs } = await a
+          .from("user_notifications")
+          .select("kind,title,body,due_date,target_user_id")
+          .eq("user_id", uid)
+          .gte("created_at", since60d)
+          .limit(250);
+        const admRows = existingAdmNotifs ?? [];
+
+        const hasAdmNotif = (
+          kind: "novo_usuario" | "fim_teste",
+          targetId: string,
+          targetEmail: string,
+          dueDate?: string
+        ) =>
+          admRows.some((r: any) => {
+            const kOk =
+              r.kind === kind ||
+              (kind === "novo_usuario" &&
+                /novo usu[aá]rio/i.test(String(r.title || ""))) ||
+              (kind === "fim_teste" &&
+                /t[eé]rmino de 7 dias|7 dias/i.test(String(r.title || "")));
+            if (!kOk) return false;
+            const uOk =
+              (targetId && String(r.target_user_id || "") === targetId) ||
+              (targetEmail &&
+                String(r.body || "")
+                  .toLowerCase()
+                  .includes(targetEmail.toLowerCase()));
+            if (!uOk) return false;
+            if (kind === "fim_teste" && dueDate && r.due_date && String(r.due_date) !== dueDate) {
+              return false;
+            }
+            return true;
+          });
+
+        const ensureAdmNotifRow = async (
+          kind: "novo_usuario" | "fim_teste",
+          title: string,
+          bodyTxt: string,
+          targetId: string,
+          targetEmail: string,
+          dueDate?: string
+        ) => {
+          if (hasAdmNotif(kind, targetId, targetEmail, dueDate)) return;
+          const fbKind = kind === "novo_usuario" ? "info" : "vencimento";
+          const rowBase: Record<string, unknown> = {
+            user_id: uid,
+            user_email: myProf.email || null,
+            kind,
+            title,
+            body: bodyTxt,
+            due_date: dueDate || null,
+            target_user_id: targetId,
+            created_by: uid,
+          };
+          const ins = await a.from("user_notifications").insert(rowBase);
+          if (ins.error) {
+            await a
+              .from("user_notifications")
+              .insert({ ...rowBase, kind: fbKind })
+              .catch(() => {});
+          }
+          admRows.push(rowBase);
+        };
+
+        for (const u of allProfs ?? []) {
+          if (!u || !u.id || u.role === "master") continue;
+          const uId = String(u.id);
+          const uEmail = String(u.email || "").trim();
+          const uName =
+            String(u.nome || "").trim() ||
+            (uEmail ? uEmail.split("@")[0] : "Novo usuário");
+          const uWa = u.whatsapp ? ` · WhatsApp: ${u.whatsapp}` : "";
+          const createdMs = u.created_at ? Date.parse(u.created_at) : 0;
+          const ageMs = createdMs ? nowMs - createdMs : -1;
+
+          // 10A. Novo usuário cadastrado nas últimas 24h
+          if (createdMs > 0 && ageMs >= 0 && ageMs <= 24 * 3600e3) {
+            const ref = `adm_new|${uId}`;
+            const title = `👤 Novo usuário cadastrado: ${uName}`;
+            const bodyTxt = `${uName}${uEmail ? ` (${uEmail})` : ""}${uWa} acabou de se cadastrar no ENFapp.`;
+            if (!seenRefs.has(ref)) {
+              await ensureAdmNotifRow("novo_usuario", title, bodyTxt, uId, uEmail);
+              pushItem({
+                ref,
+                title,
+                body: bodyTxt,
+                extra: {
+                  kind: "novo_usuario",
+                  tag: `adm_new_${uId}`,
+                  url: `/?open_user=${encodeURIComponent(uId)}`,
+                  requireInteraction: true,
+                  actions: [{ action: "open", title: "Ver usuário" }],
+                },
+              });
+            }
+          }
+
+          // 10B. Término de 7 dias do usuário cadastrado
+          const isPaidActive =
+            u.status === "ativo" &&
+            !!u.plan_expires_at &&
+            diffDaysYmd(String(u.plan_expires_at), hoje) > 0;
+          if (isPaidActive || u.status === "bloqueado") continue;
+
+          const hasTrial = u.status === "teste" || !!u.trial_started_at;
+          if (hasTrial) {
+            const endYmd =
+              (u.plan_expires_at && String(u.plan_expires_at).slice(0, 10)) ||
+              (u.trial_started_at
+                ? addDaysYmd(String(u.trial_started_at).slice(0, 10), 7)
+                : "");
+            if (endYmd) {
+              const left = diffDaysYmd(endYmd, hoje);
+              if (left <= 0 && left >= -30) {
+                const ref = `adm_7d|${uId}|${endYmd}`;
+                const whenTxt =
+                  left === 0
+                    ? `termina hoje (${br(endYmd)})`
+                    : `terminou em ${br(endYmd)} (há ${Math.abs(left)} dia(s))`;
+                const title = `⏳ Término de 7 dias: ${uName}`;
+                const bodyTxt = `O período de 7 dias de ${uName}${uEmail ? ` (${uEmail})` : ""}${uWa} ${whenTxt}. Toque para gerenciar a conta.`;
+                if (!seenRefs.has(ref)) {
+                  await ensureAdmNotifRow(
+                    "fim_teste",
+                    title,
+                    bodyTxt,
+                    uId,
+                    uEmail,
+                    endYmd
+                  );
+                  pushItem({
+                    ref,
+                    title,
+                    body: bodyTxt,
+                    extra: {
+                      kind: "fim_teste",
+                      tag: `adm_7d_${uId}_${endYmd}`,
+                      url: `/?open_user=${encodeURIComponent(uId)}`,
+                      requireInteraction: true,
+                      actions: [{ action: "open", title: "Ver usuário" }],
+                    },
+                  });
+                }
+              }
+            }
+          } else if (createdMs > 0) {
+            const ageDays = ageMs / 86400e3;
+            if (ageDays >= 7 && ageDays <= 30) {
+              const regYmd = String(u.created_at).slice(0, 10);
+              const endYmd = addDaysYmd(regYmd, 7);
+              const ref = `adm_7d|${uId}|${endYmd}`;
+              const daysInt = Math.floor(ageDays);
+              const title = `⏳ Término de 7 dias: ${uName}`;
+              const bodyTxt = `${uName}${uEmail ? ` (${uEmail})` : ""}${uWa} completou ${daysInt} dias de cadastro (desde ${br(regYmd)}) sem plano pago ativo.`;
+              if (!seenRefs.has(ref)) {
+                await ensureAdmNotifRow(
+                  "fim_teste",
+                  title,
+                  bodyTxt,
+                  uId,
+                  uEmail,
+                  endYmd
+                );
+                pushItem({
+                  ref,
+                  title,
+                  body: bodyTxt,
+                  extra: {
+                    kind: "fim_teste",
+                    tag: `adm_7d_${uId}_${endYmd}`,
+                    url: `/?open_user=${encodeURIComponent(uId)}`,
+                    requireInteraction: true,
+                    actions: [{ action: "open", title: "Ver usuário" }],
+                  },
+                });
+              }
+            }
+          }
+        }
+      }
+    } catch (admErr) {
+      console.error("push run adm monitor error", uid, admErr);
+    }
 
     for (const it of items) {
       const { error } = await a
@@ -520,7 +780,7 @@ Deno.serve(async (req) => {
       user.id,
       {
         title: "🔔 ENFapp · Push ativo!",
-        body: "Notificações com o app fechado estão funcionando neste aparelho (Windows, PWA e Android).",
+        body: "Notificações com o app fechado estão funcionando neste aparelho (Desktop PWA, Android e iPhone).",
         tag: `teste-${Date.now()}`,
         url: "/",
         silent: false,
@@ -539,7 +799,7 @@ Deno.serve(async (req) => {
       user.id,
       {
         title: "💊 Alarme de teste · ENFapp",
-        body: "Simulação de alarme em alta prioridade com app fechado (Windows, PWA e Android).",
+        body: "Simulação de alarme em alta prioridade com app fechado (Desktop PWA, Android e iPhone).",
         tag: `alarme-teste-${Date.now()}`,
         url: "/?med=1",
         kind: "med_alarm",
@@ -553,6 +813,87 @@ Deno.serve(async (req) => {
       { urgency: "high", ttl: 600 }
     );
     return J({ enviadas: delivery.sent, falhasTemporarias: delivery.retry });
+  }
+
+  // Disparo instantâneo para o ADM Master quando um novo usuário conclui o cadastro (verificado no servidor)
+  if (act === "adm_ping") {
+    const a = admin();
+    const { data: uProf } = await a
+      .from("profiles")
+      .select("id,nome,email,whatsapp,role,created_at")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!uProf || uProf.role === "master") return J({ ok: true, enviadas: 0 });
+    const createdMs = uProf.created_at ? Date.parse(uProf.created_at) : 0;
+    if (!createdMs || Date.now() - createdMs > 15 * 60e3) {
+      return J({ ok: true, enviadas: 0 });
+    }
+    const { data: masters } = await a
+      .from("profiles")
+      .select("id,email")
+      .eq("role", "master");
+    if (!masters?.length) return J({ ok: true, enviadas: 0 });
+
+    const uName =
+      String(uProf.nome || "").trim() ||
+      (uProf.email ? String(uProf.email).split("@")[0] : "Novo usuário");
+    const uEmail = String(uProf.email || "").trim();
+    const uWa = uProf.whatsapp ? ` · WhatsApp: ${uProf.whatsapp}` : "";
+    const title = `👤 Novo usuário cadastrado: ${uName}`;
+    const msg = `${uName}${uEmail ? ` (${uEmail})` : ""}${uWa} acabou de se cadastrar no ENFapp.`;
+    const ref = `adm_new|${uProf.id}`;
+    let sent = 0;
+
+    for (const m of masters) {
+      const { error: lockErr } = await a
+        .from("push_sent")
+        .insert({ user_id: m.id, ref });
+      if (lockErr) continue;
+
+      const rowBase = {
+        user_id: m.id,
+        user_email: m.email || null,
+        kind: "novo_usuario",
+        title,
+        body: msg,
+        target_user_id: uProf.id,
+        created_by: uProf.id,
+      };
+      const ins = await a.from("user_notifications").insert(rowBase);
+      if (ins.error) {
+        await a
+          .from("user_notifications")
+          .insert({ ...rowBase, kind: "info" })
+          .catch(() => {});
+      }
+
+      const res = await sendUser(
+        c,
+        m.id,
+        {
+          title,
+          body: msg,
+          tag: `adm_new_${uProf.id}`,
+          url: `/?open_user=${encodeURIComponent(uProf.id)}`,
+          kind: "novo_usuario",
+          silent: false,
+          renotify: true,
+          requireInteraction: true,
+          vibrate: NOTIF_VIB,
+          actions: [{ action: "open", title: "Ver usuário" }],
+        },
+        { urgency: "high", ttl: 3600 }
+      );
+      if (!res.sent || res.retry) {
+        await a
+          .from("push_sent")
+          .delete()
+          .eq("user_id", m.id)
+          .eq("ref", ref);
+      }
+      sent += res.sent;
+    }
+    return J({ ok: true, enviadas: sent });
   }
 
   if (act === "notify") {
@@ -569,9 +910,37 @@ Deno.serve(async (req) => {
       : body.user_id
         ? [String(body.user_id)]
         : [];
-    const title = String(body.title || "ENFapp");
-    const msg = String(body.body || "");
+    const title = String(body.title || "ENFapp").slice(0, 160);
+    const msg = String(body.body || "").slice(0, 600);
     if (!msg) return J({ error: "mensagem vazia" }, 400);
+    const safeUrl =
+      typeof body.url === "string" && body.url.startsWith("/")
+        ? body.url.slice(0, 240)
+        : "/";
+    const allowedKinds = new Set([
+      "admin",
+      "info",
+      "plano",
+      "fatura",
+      "vencimento",
+      "sucesso",
+      "bloqueio",
+      "novo_usuario",
+      "fim_teste",
+    ]);
+    const kind =
+      typeof body.kind === "string" && allowedKinds.has(body.kind)
+        ? body.kind
+        : "admin";
+    const safeActions = Array.isArray(body.actions)
+      ? body.actions
+          .slice(0, 2)
+          .filter((x: any) => x && typeof x.action === "string" && typeof x.title === "string")
+          .map((x: any) => ({
+            action: x.action.slice(0, 32),
+            title: x.title.slice(0, 48),
+          }))
+      : undefined;
 
     let ids = targetIds;
     if (body.all === true) {
@@ -589,13 +958,17 @@ Deno.serve(async (req) => {
         {
           title,
           body: msg,
-          tag: `adm-${Date.now()}-${uid.slice(0, 6)}`,
-          url: String(body.url || "/"),
-          kind: "admin",
+          tag:
+            typeof body.tag === "string" && body.tag.trim()
+              ? body.tag.trim().slice(0, 80)
+              : `adm-${Date.now()}-${uid.slice(0, 6)}`,
+          url: safeUrl,
+          kind,
           silent: false,
           renotify: true,
           requireInteraction: true,
           vibrate: NOTIF_VIB,
+          ...(safeActions?.length ? { actions: safeActions } : {}),
         },
         { urgency: "high", ttl: 3600 }
       );

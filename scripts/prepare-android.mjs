@@ -51,9 +51,12 @@ for (const feat of optionalFeatures) {
   }
 }
 
-// Ensure HTTPS-only (no cleartext) & hardware acceleration
+// Ensure HTTPS-only (no cleartext), hardware acceleration & Android 13+ Predictive Back Gesture
 if (!manifest.includes('android:usesCleartextTraffic')) {
   manifest = manifest.replace('<application', '<application android:usesCleartextTraffic="false"');
+}
+if (!manifest.includes('android:enableOnBackInvokedCallback')) {
+  manifest = manifest.replace('<application', '<application android:enableOnBackInvokedCallback="true"');
 }
 
 // Add custom URL scheme deep link (enfapp://auth/callback & enfapp://checkout-return)
@@ -69,9 +72,9 @@ if (!manifest.includes('android:scheme="enfapp"')) {
 }
 
 fs.writeFileSync(manifestPath, manifest, 'utf8');
-console.log('[prepare-android] AndroidManifest.xml atualizado com permissões e deep link enfapp:// ✓');
+console.log('[prepare-android] AndroidManifest.xml atualizado com permissões, Predictive Back e deep link enfapp:// ✓');
 
-// 2. Patch MainActivity.java to auto-grant WebView camera & microphone requests (after Android runtime permission)
+// 2. Patch MainActivity.java to auto-grant WebView camera & microphone requests, edge-to-edge gesture bar & smooth overscroll
 const mainActivityPath = path.join(
   appMainDir,
   'java',
@@ -87,10 +90,13 @@ if (fs.existsSync(mainActivityPath)) {
 
 import android.Manifest;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
+import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
@@ -107,9 +113,16 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
-            this.bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
+            WebView wv = this.bridge.getWebView();
+            wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            wv.setVerticalScrollBarEnabled(false);
+            wv.setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
                 @Override
                 public void onPermissionRequest(final PermissionRequest request) {
                     runOnUiThread(() -> handleWebPermissionRequest(request));

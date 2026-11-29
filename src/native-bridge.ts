@@ -9,6 +9,7 @@ export interface NativeAlarmItem {
   body: string;
   atMs: number;
   kind?: string;
+  channelId?: string;
   extra?: Record<string, string>;
 }
 
@@ -21,19 +22,31 @@ export interface EnfNativeBridge {
   ensureNotificationChannel: () => Promise<void>;
   scheduleNativeAlarm: (opts: NativeAlarmItem) => Promise<boolean>;
   scheduleNativeAlarmsBatch: (items: NativeAlarmItem[]) => Promise<number>;
+  sendImmediateNativeNotif: (opts: {
+    id?: number;
+    title: string;
+    body: string;
+    kind?: string;
+    channelId?: string;
+    extra?: Record<string, string>;
+  }) => Promise<boolean>;
   cancelNativeAlarms: (ids?: number[]) => Promise<void>;
+  minimizeApp: () => Promise<void>;
 }
 
 declare global {
   interface Window {
     ENF_NATIVE?: EnfNativeBridge;
-    ENF_HANDLE_ANDROID_BACK?: () => boolean;
+    ENF_HANDLE_ANDROID_BACK?: () => boolean | 'exit';
     ENF_HANDLE_DEEP_LINK?: (url: string) => void;
     ENF_HANDLE_NATIVE_NOTIF?: (payload: {
       actionId: string;
       url?: string;
       kind?: string;
       medKey?: string;
+      uid?: string;
+      email?: string;
+      focusTag?: string;
     }) => void;
   }
 }
@@ -93,6 +106,16 @@ async function ensureNotificationChannel(): Promise<void> {
         lights: true,
         lightColor: '#4cc5b1',
       });
+      await LocalNotifications.createChannel({
+        id: 'enfapp_adm_alerts',
+        name: 'Alertas ADM · ENFapp',
+        description: 'Novos cadastros e términos de 7 dias exclusivos da conta ADM Master.',
+        importance: 5,
+        visibility: 1,
+        vibration: true,
+        lights: true,
+        lightColor: '#8cd827',
+      });
     }
     await LocalNotifications.registerActionTypes({
       types: [
@@ -102,6 +125,10 @@ async function ensureNotificationChannel(): Promise<void> {
             {id: 'taken', title: '✓ Tomei'},
             {id: 'snooze', title: '⏰ Adiar 10 min'},
           ],
+        },
+        {
+          id: 'ENF_ADM_USER',
+          actions: [{id: 'open', title: 'Ver usuário'}],
         },
       ],
     }).catch(() => {});
@@ -128,13 +155,17 @@ async function scheduleNativeAlarmsBatch(items: NativeAlarmItem[]): Promise<numb
     await LocalNotifications.schedule({
       notifications: valid.map((opts, idx) => {
         const isMed = opts.kind === 'med_alarm' || opts.extra?.kind === 'med_alarm';
+        const isAdm =
+          opts.kind === 'adm_trial_end' ||
+          opts.kind === 'adm_new_user' ||
+          opts.channelId === 'enfapp_adm_alerts';
         return {
           id: Math.abs(opts.id | 0) || (1000 + idx),
           title: opts.title,
           body: opts.body,
           schedule: {at: new Date(Math.max(now + 2000, opts.atMs)), allowWhileIdle: true},
-          channelId: 'enfapp_alarms',
-          actionTypeId: isMed ? 'ENF_MED_ALARM' : undefined,
+          channelId: opts.channelId || (isAdm ? 'enfapp_adm_alerts' : 'enfapp_alarms'),
+          actionTypeId: isMed ? 'ENF_MED_ALARM' : isAdm ? 'ENF_ADM_USER' : undefined,
           extra: opts.extra || {},
         };
       }),
@@ -142,6 +173,41 @@ async function scheduleNativeAlarmsBatch(items: NativeAlarmItem[]): Promise<numb
     return valid.length;
   } catch {
     return 0;
+  }
+}
+
+async function sendImmediateNativeNotif(opts: {
+  id?: number;
+  title: string;
+  body: string;
+  kind?: string;
+  channelId?: string;
+  extra?: Record<string, string>;
+}): Promise<boolean> {
+  if (!isNative || !opts || !opts.title) return false;
+  try {
+    await ensureNotificationChannel();
+    const isAdm =
+      opts.kind === 'adm_trial_end' ||
+      opts.kind === 'adm_new_user' ||
+      opts.channelId === 'enfapp_adm_alerts';
+    const nid = Math.abs((opts.id ?? Math.floor(Date.now() % 2000000000)) | 0) || 9001;
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: nid,
+          title: opts.title,
+          body: opts.body || '',
+          schedule: {at: new Date(Date.now() + 600), allowWhileIdle: true},
+          channelId: opts.channelId || (isAdm ? 'enfapp_adm_alerts' : 'enfapp_alarms'),
+          actionTypeId: isAdm ? 'ENF_ADM_USER' : undefined,
+          extra: opts.extra || {},
+        },
+      ],
+    });
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -161,6 +227,17 @@ async function cancelNativeAlarms(ids?: number[]): Promise<void> {
   } catch {}
 }
 
+async function minimizeApp(): Promise<void> {
+  if (!isNative) return;
+  try {
+    await CapApp.minimizeApp();
+  } catch {
+    try {
+      await CapApp.exitApp();
+    } catch {}
+  }
+}
+
 const bridge: EnfNativeBridge = {
   isNative,
   platform,
@@ -172,7 +249,9 @@ const bridge: EnfNativeBridge = {
   ensureNotificationChannel,
   scheduleNativeAlarm,
   scheduleNativeAlarmsBatch,
+  sendImmediateNativeNotif,
   cancelNativeAlarms,
+  minimizeApp,
 };
 
 window.ENF_NATIVE = bridge;
@@ -200,23 +279,30 @@ if (isNative) {
           url: extra.url || '',
           kind: extra.kind || '',
           medKey: extra.medKey || '',
+          uid: extra.uid || '',
+          email: extra.email || '',
+          focusTag: extra.focusTag || '',
         });
       }
     } catch {}
   }).catch(() => {});
 
-  // Hardware Android Back Button handling
+  // Native Android Gesture Back & Hardware Back Button handling (Android 10–16)
   CapApp.addListener('backButton', ({canGoBack}) => {
     try {
       if (typeof window.ENF_HANDLE_ANDROID_BACK === 'function') {
-        const handled = window.ENF_HANDLE_ANDROID_BACK();
-        if (handled) return;
+        const res = window.ENF_HANDLE_ANDROID_BACK();
+        if (res === true) return;
+        if (res === 'exit') {
+          void minimizeApp();
+          return;
+        }
       }
     } catch {}
     if (canGoBack && window.history.length > 1) {
       window.history.back();
     } else {
-      CapApp.exitApp();
+      void minimizeApp();
     }
   }).catch(() => {});
 

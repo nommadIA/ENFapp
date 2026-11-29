@@ -1,4 +1,4 @@
-const V = 'enfapp-v34';
+const V = 'enfapp-v40';
 const SH = [
   '/',
   '/manifest.webmanifest',
@@ -197,6 +197,27 @@ self.addEventListener('message', (e) => {
       updated: Date.now(),
     };
     e.waitUntil(putCacheJson('/__enfapp_shifts.json', payload).catch(() => {}));
+    return;
+  }
+  if (d.type === 'SYNC_ADM_WATCH' && d.isMaster === true) {
+    const admPayload = {
+      isMaster: true,
+      trialEnds: Array.isArray(d.trialEnds) ? d.trialEnds.slice(0, 150) : [],
+      updated: Date.now(),
+    };
+    e.waitUntil(
+      putCacheJson('/__enfapp_adm_watch.json', admPayload)
+        .then(() => checkBgReminders())
+        .catch(() => {})
+    );
+    return;
+  }
+  if (d.type === 'CLEAR_ADM_WATCH') {
+    e.waitUntil(deleteCacheKey('/__enfapp_adm_watch.json'));
+    return;
+  }
+  if (d.type === 'CHECK_ALARMS') {
+    e.waitUntil(checkBgReminders().catch(() => {}));
   }
 });
 
@@ -475,19 +496,63 @@ async function checkBgReminders() {
       }
     }
 
+    // Alertas ADM Master em segundo plano: término de 7 dias de usuários cadastrados
+    try {
+      const admWatch = await getCacheJson('/__enfapp_adm_watch.json', null);
+      if (admWatch && admWatch.isMaster === true && Array.isArray(admWatch.trialEnds)) {
+        const at9 = new Date(todayStr + 'T09:00:00').getTime();
+        for (const item of admWatch.trialEnds) {
+          if (!item || !item.uid || !item.endYmd) continue;
+          if (item.endYmd > todayStr) continue;
+          if (item.endYmd === todayStr && nowMs < at9) continue;
+          const ak = 'adm7|' + item.uid + '|' + item.endYmd;
+          if (fired[ak]) continue;
+          fired[ak] = nowMs;
+          changed = true;
+          badgeInc++;
+          const [, em, ed] = String(item.endYmd).split('-');
+          const dBr = ed && em ? `${ed}/${em}` : item.endYmd;
+          const uName = item.nome || item.email || 'Usuário';
+          await showNotifSafe(`⏳ Término de 7 dias: ${uName}`, {
+            body: `O período de 7 dias de ${uName}${item.email ? ' (' + item.email + ')' : ''} encerrou em ${dBr}. Toque para gerenciar no Painel ADM.`,
+            icon: '/icon-192.png',
+            badge: '/icon-192.png',
+            tag: 'adm_7d_' + item.uid + '_' + item.endYmd,
+            renotify: true,
+            timestamp: nowMs,
+            ...(silent ? { silent: true } : { silent: false, vibrate: NOTIF_VIBRATE }),
+            requireInteraction: true,
+            actions: [{ action: 'open', title: 'Ver usuário' }],
+            data: {
+              url: '/?open_user=' + encodeURIComponent(item.uid),
+              kind: 'fim_teste',
+            },
+          });
+        }
+      }
+    } catch {}
+
     if (badgeInc > 0) await setBadgeSafe(badgeInc);
     if (changed) await putCacheJson('/__enfapp_prev_fired.json', fired);
   } catch {}
 }
 
 self.addEventListener('periodicsync', (e) => {
-  if (e.tag === 'enfapp-shift-check' || e.tag === 'enfapp-alarms-sync') {
+  if (
+    e.tag === 'enfapp-shift-check' ||
+    e.tag === 'enfapp-alarms-sync' ||
+    e.tag === 'enfapp-adm-watch'
+  ) {
     e.waitUntil(checkBgReminders());
   }
 });
 
 self.addEventListener('sync', (e) => {
-  if (e.tag === 'enfapp-bg-sync' || e.tag === 'enfapp-alarms-sync') {
+  if (
+    e.tag === 'enfapp-bg-sync' ||
+    e.tag === 'enfapp-alarms-sync' ||
+    e.tag === 'enfapp-adm-watch'
+  ) {
     e.waitUntil(checkBgReminders());
   }
 });
@@ -539,6 +604,10 @@ self.addEventListener('push', (e) => {
     d.alarm === true ||
     String(d.tag || '').startsWith('md|');
   const silent = d.silent === true && !isAlarm;
+  const isAdmAlert =
+    d.kind === 'novo_usuario' ||
+    d.kind === 'fim_teste' ||
+    String(d.url || '').includes('open_user=');
   const actions = Array.isArray(d.actions)
     ? d.actions
     : isAlarm && d.medKey
@@ -546,7 +615,9 @@ self.addEventListener('push', (e) => {
           { action: 'taken', title: '✓ Tomei' },
           { action: 'snooze', title: '⏰ Adiar 10 min' },
         ]
-      : [{ action: 'open', title: 'Abrir ENFapp' }];
+      : isAdmAlert
+        ? [{ action: 'open', title: 'Ver usuário' }]
+        : [{ action: 'open', title: 'Abrir ENFapp' }];
 
   const opts = {
     body: d.body || '',

@@ -2,11 +2,11 @@
   "id": "/",
   "name": "ENFapp",
   "short_name": "ENFapp",
-  "description": "App para técnicos em enfermagem: plantões, alarmes de medicamentos, relatórios, documentos, assinatura e financeiro.",
+  "description": "App para técnicos em enfermagem: plantões, alarmes de medicamentos, evolução de enfermagem, documentos, assinatura e financeiro.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#0c0e0f",
   "theme_color": "#0c0e0f",
@@ -37,9 +37,9 @@
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Relatórios",
-      "short_name": "Relatórios",
-      "description": "Evolução e relatórios de enfermagem",
+      "name": "Evolução",
+      "short_name": "Evolução",
+      "description": "Evolução de enfermagem com voz",
       "url": "/?tab=rel",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },

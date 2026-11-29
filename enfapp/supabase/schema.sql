@@ -222,12 +222,12 @@ create policy "limites master atualiza" on public.plan_limits for update to auth
 revoke all on public.plan_limits from anon;
 revoke insert, delete on public.plan_limits from authenticated;
 
--- Notificacoes do administrador para os usuarios (fatura, vencimento, mudanca de plano, bloqueio)
+-- Notificacoes do administrador para os usuarios (fatura, vencimento, mudanca de plano, bloqueio, alertas ADM)
 create table if not exists public.user_notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade,
   user_email text,
-  kind text not null default 'info' check (kind in ('info','plano','fatura','vencimento','sucesso','bloqueio')),
+  kind text not null default 'info' check (kind in ('info','plano','fatura','vencimento','sucesso','bloqueio','novo_usuario','fim_teste')),
   title text not null,
   body text not null,
   amount numeric(10,2),
@@ -237,6 +237,9 @@ create table if not exists public.user_notifications (
   created_by uuid default auth.uid(),
   created_at timestamptz default now());
 alter table public.user_notifications add column if not exists target_user_id uuid;
+alter table public.user_notifications drop constraint if exists user_notifications_kind_check;
+alter table public.user_notifications add constraint user_notifications_kind_check
+  check (kind in ('info','plano','fatura','vencimento','sucesso','bloqueio','novo_usuario','fim_teste'));
 alter table public.user_notifications enable row level security;
 drop policy if exists "notifs le" on public.user_notifications;
 create policy "notifs le" on public.user_notifications for select to authenticated using (user_id = auth.uid() or public.is_master());
@@ -252,6 +255,34 @@ exception when duplicate_object then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table public.profiles;
 exception when duplicate_object then null; end $$;
+
+-- Gatilho exclusivo da conta ADM Master: ao cadastrar novo usuário, grava alerta e dispara Web Push imediato (app fechado)
+create or replace function public.notify_master_new_user() returns trigger language plpgsql security definer set search_path=public as $$
+declare m_id uuid; m_em text; u_nm text;
+begin
+  if coalesce(new.role,'user') = 'master' then return new; end if;
+  u_nm := coalesce(nullif(trim(new.nome),''), split_part(coalesce(new.email,''),'@',1), 'Novo usuário');
+  for m_id, m_em in select id, email from public.profiles where role = 'master' loop
+    insert into public.user_notifications (user_id, user_email, kind, title, body, target_user_id, created_by)
+    values (
+      m_id,
+      m_em,
+      'novo_usuario',
+      'Novo usuário cadastrado: ' || u_nm,
+      u_nm || ' (' || coalesce(new.email,'—') || ')' || case when coalesce(trim(new.whatsapp),'') <> '' then ' · WhatsApp: ' || trim(new.whatsapp) else '' end || ' acabou de se cadastrar no ENFapp.',
+      new.id,
+      new.id
+    );
+  end loop;
+  begin
+    perform public.trigger_enfapp_push_run();
+  exception when others then null;
+  end;
+  return new;
+end $$;
+revoke execute on function public.notify_master_new_user() from public, anon, authenticated;
+drop trigger if exists trg_notify_master_new_user on public.profiles;
+create trigger trg_notify_master_new_user after insert on public.profiles for each row execute function public.notify_master_new_user();
 
 -- RPC do Master: alterar plano, status (ativo/teste/vencido/bloqueado), validade, whatsapp e notificar
 create or replace function public.admin_manage_user(

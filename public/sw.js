@@ -1,4 +1,4 @@
-const V = 'enfapp-v40';
+const V = 'enfapp-v43';
 const SH = [
   '/',
   '/manifest.webmanifest',
@@ -46,6 +46,7 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;
   if (
+    u.pathname === '/sw.js' ||
     u.pathname.startsWith('/@vite') ||
     u.pathname.startsWith('/@fs') ||
     u.pathname.startsWith('/node_modules') ||
@@ -194,9 +195,14 @@ self.addEventListener('message', (e) => {
       receivables: Array.isArray(d.receivables) ? d.receivables : [],
       enabled: d.enabled !== false,
       sndOn: d.sndOn !== false,
+      needsWhatsapp: d.needsWhatsapp === true,
       updated: Date.now(),
     };
-    e.waitUntil(putCacheJson('/__enfapp_shifts.json', payload).catch(() => {}));
+    e.waitUntil(
+      putCacheJson('/__enfapp_shifts.json', payload)
+        .then(() => (d.checkNow !== false ? checkBgReminders() : null))
+        .catch(() => {})
+    );
     return;
   }
   if (d.type === 'SYNC_ADM_WATCH' && d.isMaster === true) {
@@ -228,9 +234,10 @@ function fmtYmd(dt) {
 function parseLocalDateTime(ymd, hhmm) {
   if (!ymd || !hhmm) return NaN;
   const parts = String(hhmm).trim().split(':');
-  const hh = String(Number(parts[0]) || 0).padStart(2, '0');
-  const mm = String(Number(parts[1]) || 0).padStart(2, '0');
-  return new Date(`${String(ymd).trim()}T${hh}:${mm}:00`).getTime();
+  const hh = String(Math.max(0, Math.min(23, Number(parts[0]) || 0))).padStart(2, '0');
+  const mm = String(Math.max(0, Math.min(59, Number(parts[1]) || 0))).padStart(2, '0');
+  const ss = String(Math.max(0, Math.min(59, Number(parts[2]) || 0))).padStart(2, '0');
+  return new Date(`${String(ymd).trim()}T${hh}:${mm}:${ss}`).getTime();
 }
 
 async function checkBgReminders() {
@@ -532,6 +539,56 @@ async function checkBgReminders() {
       }
     } catch {}
 
+    // Lembrete em segundo plano 3x ao dia (09h, 14h e 19h) apenas para usuários sem WhatsApp cadastrado
+    if (data.needsWhatsapp === true) {
+      const waSlots = [
+        {
+          idx: 0,
+          hh: 9,
+          title: '📱 Complete seu cadastro com seu WhatsApp',
+          body: 'Informe seu número de WhatsApp no ENFapp para completar seu cadastro, receber avisos importantes e ter suporte rápido.',
+        },
+        {
+          idx: 1,
+          hh: 14,
+          title: '💬 Lembrete: cadastre seu WhatsApp',
+          body: 'Seu número de WhatsApp ainda não foi informado. Toque para concluir seu cadastro em poucos segundos.',
+        },
+        {
+          idx: 2,
+          hh: 19,
+          title: '🔔 Falta pouco! Informe seu WhatsApp',
+          body: 'Adicione seu WhatsApp ao seu perfil ENFapp para completar o cadastro e manter sua conta protegida.',
+        },
+      ];
+      const hr = now.getHours();
+      let activeSlot = null;
+      if (hr >= 19) activeSlot = waSlots[2];
+      else if (hr >= 14) activeSlot = waSlots[1];
+      else if (hr >= 9) activeSlot = waSlots[0];
+
+      if (activeSlot) {
+        const wk = 'wa|' + todayStr + '|' + activeSlot.idx;
+        if (!fired[wk]) {
+          fired[wk] = nowMs;
+          changed = true;
+          badgeInc++;
+          await showNotifSafe(activeSlot.title, {
+            body: activeSlot.body,
+            icon: '/icon-192.png',
+            badge: '/icon-192.png',
+            tag: 'enfapp-wa-' + todayStr + '-' + activeSlot.idx,
+            renotify: true,
+            timestamp: nowMs,
+            ...(silent ? { silent: true } : { silent: false, vibrate: NOTIF_VIBRATE }),
+            requireInteraction: true,
+            actions: [{ action: 'open', title: 'Cadastrar WhatsApp' }],
+            data: { url: '/?complete_wa=1', kind: 'complete_whatsapp' },
+          });
+        }
+      }
+    }
+
     if (badgeInc > 0) await setBadgeSafe(badgeInc);
     if (changed) await putCacheJson('/__enfapp_prev_fired.json', fired);
   } catch {}
@@ -643,6 +700,24 @@ self.addEventListener('push', (e) => {
     Promise.all([
       showNotifSafe(d.title || 'ENFapp', opts),
       setBadgeSafe(1),
+      self.clients
+        .matchAll({ type: 'window', includeUncontrolled: true })
+        .then((clients) => {
+          for (const c of clients) {
+            try {
+              c.postMessage({
+                t: 'push_received',
+                title: d.title || 'ENFapp',
+                body: d.body || '',
+                kind: opts.data.kind,
+                medKey: opts.data.medKey,
+                alarm: isAlarm,
+                url: opts.data.url,
+              });
+            } catch {}
+          }
+        })
+        .catch(() => {}),
     ])
   );
 });

@@ -6,6 +6,20 @@ import {defineConfig} from 'vite';
 
 const rootDir = import.meta.dirname;
 
+function copyDirSync(src: string, dest: string): void {
+  fs.mkdirSync(dest, {recursive: true});
+  for (const entry of fs.readdirSync(src, {withFileTypes: true})) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      copyDirSync(srcPath, destPath);
+    } else if (entry.isFile()) {
+      fs.mkdirSync(path.dirname(destPath), {recursive: true});
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
 export default defineConfig(() => {
   return {
     plugins: [
@@ -25,7 +39,7 @@ export default defineConfig(() => {
           const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            copyDirSync(srcAssets, distAssets);
           }
         },
       },

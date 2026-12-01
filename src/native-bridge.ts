@@ -13,15 +13,34 @@ export interface NativeAlarmItem {
   extra?: Record<string, string>;
 }
 
+export interface NativeNotifStatus {
+  display: 'granted' | 'denied' | 'prompt';
+  exactAlarms: 'granted' | 'denied' | 'prompt';
+  batteryUnrestricted: boolean;
+  camera: 'granted' | 'denied' | 'prompt';
+  microphone: 'granted' | 'denied' | 'prompt';
+  pendingCount: number;
+}
+
 export interface EnfNativeBridge {
   isNative: boolean;
   platform: string;
   apiBase: string;
   apiUrl: (endpoint: string) => string;
   syncStatusBar: (isDark: boolean) => Promise<void>;
-  ensureNotificationChannel: () => Promise<void>;
+  ensureNotificationChannel: () => Promise<boolean>;
+  getNativeNotifStatus: () => Promise<NativeNotifStatus>;
+  requestNativeNotifSetup: () => Promise<NativeNotifStatus>;
+  requestAllNativePermissions: () => Promise<NativeNotifStatus>;
+  requestCameraPermission: () => Promise<boolean>;
+  requestMicrophonePermission: () => Promise<boolean>;
+  requestBatteryUnrestricted: () => void;
+  openExactAlarmSettings: () => Promise<void>;
+  openNativeNotifSettings: () => void;
+  openAppSettings: () => void;
   scheduleNativeAlarm: (opts: NativeAlarmItem) => Promise<boolean>;
   scheduleNativeAlarmsBatch: (items: NativeAlarmItem[]) => Promise<number>;
+  scheduleDelayedTestAlarm: (delaySec?: number) => Promise<boolean>;
   sendImmediateNativeNotif: (opts: {
     id?: number;
     title: string;
@@ -34,11 +53,37 @@ export interface EnfNativeBridge {
   minimizeApp: () => Promise<void>;
 }
 
+interface AndroidNativeBridge {
+  isIgnoringBatteryOptimizations?: () => boolean;
+  requestIgnoreBatteryOptimizations?: () => void;
+  canScheduleExactAlarms?: () => boolean;
+  openExactAlarmSettings?: () => void;
+  openNotificationSettings?: () => void;
+  openAppSettings?: () => void;
+  hasNotificationPermission?: () => boolean;
+  hasCameraPermission?: () => boolean;
+  hasMicrophonePermission?: () => boolean;
+  requestCameraPermission?: () => void;
+  requestMicrophonePermission?: () => void;
+  requestAllRuntimePermissions?: () => void;
+  syncAlarms?: (json: string) => void;
+}
+
 declare global {
   interface Window {
     ENF_NATIVE?: EnfNativeBridge;
+    AndroidBridge?: AndroidNativeBridge;
+    _nativeNotifStatus?: NativeNotifStatus;
     ENF_HANDLE_ANDROID_BACK?: () => boolean | 'exit';
     ENF_HANDLE_DEEP_LINK?: (url: string) => void;
+    ENF_ON_APP_STATE?: (isActive: boolean) => void;
+    ENF_ON_NATIVE_NOTIF_RECEIVED?: (payload: {
+      title: string;
+      body: string;
+      kind?: string;
+      medKey?: string;
+      url?: string;
+    }) => void;
     ENF_HANDLE_NATIVE_NOTIF?: (payload: {
       actionId: string;
       url?: string;
@@ -88,20 +133,28 @@ async function syncStatusBar(isDark: boolean): Promise<void> {
 }
 
 let channelReady = false;
-async function ensureNotificationChannel(): Promise<void> {
-  if (!isNative || channelReady) return;
+async function ensureNotificationChannel(): Promise<boolean> {
+  if (!isNative) return false;
   try {
-    const perm = await LocalNotifications.checkPermissions();
+    let perm = await LocalNotifications.checkPermissions();
     if (perm.display !== 'granted') {
-      await LocalNotifications.requestPermissions();
+      perm = await LocalNotifications.requestPermissions();
     }
+    const granted = perm.display === 'granted';
+    if (!granted) {
+      channelReady = false;
+      return false;
+    }
+    if (channelReady) return true;
     if (platform === 'android') {
       await LocalNotifications.createChannel({
         id: 'enfapp_alarms',
         name: 'Alarmes e Plantões ENFapp',
-        description: 'Alarmes de medicamentos, plantões e vencimentos em alta prioridade mesmo com o app fechado.',
+        description:
+          'Alarmes de medicamentos, plantões, contas e lembretes em alta prioridade mesmo com o app fechado.',
         importance: 5,
         visibility: 1,
+        sound: 'default',
         vibration: true,
         lights: true,
         lightColor: '#4cc5b1',
@@ -112,6 +165,7 @@ async function ensureNotificationChannel(): Promise<void> {
         description: 'Novos cadastros e términos de 7 dias exclusivos da conta ADM Master.',
         importance: 5,
         visibility: 1,
+        sound: 'default',
         vibration: true,
         lights: true,
         lightColor: '#8cd827',
@@ -130,9 +184,184 @@ async function ensureNotificationChannel(): Promise<void> {
           id: 'ENF_ADM_USER',
           actions: [{id: 'open', title: 'Ver usuário'}],
         },
+        {
+          id: 'ENF_WA_COMPLETE',
+          actions: [{id: 'open', title: 'Cadastrar WhatsApp'}],
+        },
       ],
     }).catch(() => {});
     channelReady = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function getNativeNotifStatus(): Promise<NativeNotifStatus> {
+  const fallback: NativeNotifStatus = {
+    display: 'prompt',
+    exactAlarms: 'granted',
+    batteryUnrestricted: true,
+    camera: 'prompt',
+    microphone: 'prompt',
+    pendingCount: 0,
+  };
+  if (!isNative) return fallback;
+  try {
+    const perm = await LocalNotifications.checkPermissions();
+    let display: 'granted' | 'denied' | 'prompt' =
+      perm.display === 'granted' ? 'granted' : perm.display === 'denied' ? 'denied' : 'prompt';
+    if (
+      platform === 'android' &&
+      display !== 'granted' &&
+      typeof window.AndroidBridge?.hasNotificationPermission === 'function' &&
+      window.AndroidBridge.hasNotificationPermission()
+    ) {
+      display = 'granted';
+    }
+
+    let exactAlarms: 'granted' | 'denied' | 'prompt' = 'granted';
+    if (platform === 'android') {
+      try {
+        if (typeof window.AndroidBridge?.canScheduleExactAlarms === 'function') {
+          exactAlarms = window.AndroidBridge.canScheduleExactAlarms() ? 'granted' : 'denied';
+        } else if (typeof LocalNotifications.checkExactNotificationSetting === 'function') {
+          const ex = await LocalNotifications.checkExactNotificationSetting();
+          exactAlarms =
+            ex.exact_alarm === 'granted'
+              ? 'granted'
+              : ex.exact_alarm === 'denied'
+                ? 'denied'
+                : 'prompt';
+        }
+      } catch {}
+    }
+
+    let batteryUnrestricted = true;
+    if (platform === 'android') {
+      try {
+        if (typeof window.AndroidBridge?.isIgnoringBatteryOptimizations === 'function') {
+          batteryUnrestricted = !!window.AndroidBridge.isIgnoringBatteryOptimizations();
+        }
+      } catch {}
+    }
+
+    let camera: 'granted' | 'denied' | 'prompt' = 'prompt';
+    let microphone: 'granted' | 'denied' | 'prompt' = 'prompt';
+    if (platform === 'android') {
+      try {
+        if (typeof window.AndroidBridge?.hasCameraPermission === 'function') {
+          camera = window.AndroidBridge.hasCameraPermission() ? 'granted' : 'prompt';
+        }
+        if (typeof window.AndroidBridge?.hasMicrophonePermission === 'function') {
+          microphone = window.AndroidBridge.hasMicrophonePermission() ? 'granted' : 'prompt';
+        }
+      } catch {}
+    }
+
+    let pendingCount = 0;
+    try {
+      const pend = await LocalNotifications.getPending();
+      pendingCount = Array.isArray(pend.notifications) ? pend.notifications.length : 0;
+    } catch {}
+
+    const status: NativeNotifStatus = {
+      display,
+      exactAlarms,
+      batteryUnrestricted,
+      camera,
+      microphone,
+      pendingCount,
+    };
+    window._nativeNotifStatus = status;
+    try {
+      window.dispatchEvent(new Event('enf-native-notif-status'));
+    } catch {}
+    return status;
+  } catch {
+    window._nativeNotifStatus = fallback;
+    try {
+      window.dispatchEvent(new Event('enf-native-notif-status'));
+    } catch {}
+    return fallback;
+  }
+}
+
+async function requestNativeNotifSetup(): Promise<NativeNotifStatus> {
+  if (!isNative) return getNativeNotifStatus();
+  await ensureNotificationChannel();
+  return getNativeNotifStatus();
+}
+
+async function requestAllNativePermissions(): Promise<NativeNotifStatus> {
+  if (!isNative) return getNativeNotifStatus();
+  await ensureNotificationChannel();
+  if (platform === 'android') {
+    try {
+      window.AndroidBridge?.requestAllRuntimePermissions?.();
+    } catch {}
+    await new Promise((r) => setTimeout(r, 450));
+  }
+  return getNativeNotifStatus();
+}
+
+async function requestCameraPermission(): Promise<boolean> {
+  if (!isNative || platform !== 'android') return false;
+  try {
+    if (window.AndroidBridge?.hasCameraPermission?.()) return true;
+    window.AndroidBridge?.requestCameraPermission?.();
+    await new Promise((r) => setTimeout(r, 400));
+    const st = await getNativeNotifStatus();
+    return st.camera === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+async function requestMicrophonePermission(): Promise<boolean> {
+  if (!isNative || platform !== 'android') return false;
+  try {
+    if (window.AndroidBridge?.hasMicrophonePermission?.()) return true;
+    window.AndroidBridge?.requestMicrophonePermission?.();
+    await new Promise((r) => setTimeout(r, 400));
+    const st = await getNativeNotifStatus();
+    return st.microphone === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+function requestBatteryUnrestricted(): void {
+  if (!isNative || platform !== 'android') return;
+  try {
+    window.AndroidBridge?.requestIgnoreBatteryOptimizations?.();
+  } catch {}
+}
+
+async function openExactAlarmSettings(): Promise<void> {
+  if (!isNative || platform !== 'android') return;
+  try {
+    if (typeof window.AndroidBridge?.openExactAlarmSettings === 'function') {
+      window.AndroidBridge.openExactAlarmSettings();
+      return;
+    }
+    if (typeof LocalNotifications.changeExactNotificationSetting === 'function') {
+      await LocalNotifications.changeExactNotificationSetting();
+    }
+  } catch {}
+}
+
+function openNativeNotifSettings(): void {
+  if (!isNative || platform !== 'android') return;
+  try {
+    window.AndroidBridge?.openNotificationSettings?.();
+  } catch {}
+}
+
+function openAppSettings(): void {
+  if (!isNative || platform !== 'android') return;
+  try {
+    window.AndroidBridge?.openAppSettings?.();
   } catch {}
 }
 
@@ -144,28 +373,38 @@ async function scheduleNativeAlarm(opts: NativeAlarmItem): Promise<boolean> {
 async function scheduleNativeAlarmsBatch(items: NativeAlarmItem[]): Promise<number> {
   if (!isNative || !Array.isArray(items) || !items.length) return 0;
   try {
-    await ensureNotificationChannel();
+    const ok = await ensureNotificationChannel();
+    if (!ok) return 0;
     const now = Date.now();
-    // Limite seguro no Android AlarmManager (~55 alarmes simultâneos futuros ordenados por data)
+    // Limite seguro no Android AlarmManager (~60 alarmes futuros ordenados por data, com precisão de segundos)
     const valid = items
-      .filter((it) => it && Number(it.atMs) > now + 2000)
+      .filter((it) => it && Number(it.atMs) > now + 250)
       .sort((a, b) => a.atMs - b.atMs)
-      .slice(0, 55);
+      .slice(0, 60);
     if (!valid.length) return 0;
     await LocalNotifications.schedule({
       notifications: valid.map((opts, idx) => {
         const isMed = opts.kind === 'med_alarm' || opts.extra?.kind === 'med_alarm';
+        const isWa =
+          opts.kind === 'complete_whatsapp' || opts.extra?.kind === 'complete_whatsapp';
         const isAdm =
           opts.kind === 'adm_trial_end' ||
           opts.kind === 'adm_new_user' ||
           opts.channelId === 'enfapp_adm_alerts';
         return {
-          id: Math.abs(opts.id | 0) || (1000 + idx),
+          id: Math.abs(opts.id | 0) || 1000 + idx,
           title: opts.title,
           body: opts.body,
-          schedule: {at: new Date(Math.max(now + 2000, opts.atMs)), allowWhileIdle: true},
+          schedule: {at: new Date(Math.max(now + 300, opts.atMs)), allowWhileIdle: true},
           channelId: opts.channelId || (isAdm ? 'enfapp_adm_alerts' : 'enfapp_alarms'),
-          actionTypeId: isMed ? 'ENF_MED_ALARM' : isAdm ? 'ENF_ADM_USER' : undefined,
+          actionTypeId: isMed
+            ? 'ENF_MED_ALARM'
+            : isAdm
+              ? 'ENF_ADM_USER'
+              : isWa
+                ? 'ENF_WA_COMPLETE'
+                : undefined,
+          autoCancel: true,
           extra: opts.extra || {},
         };
       }),
@@ -173,6 +412,31 @@ async function scheduleNativeAlarmsBatch(items: NativeAlarmItem[]): Promise<numb
     return valid.length;
   } catch {
     return 0;
+  }
+}
+
+async function scheduleDelayedTestAlarm(delaySec = 5): Promise<boolean> {
+  if (!isNative) return false;
+  try {
+    const ok = await ensureNotificationChannel();
+    if (!ok) return false;
+    const sec = Math.max(2, Math.min(60, Number(delaySec) || 5));
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: 980501,
+          title: '⏰ Alarme de teste · ENFapp Android',
+          body: 'Alarmes em segundo plano e com app fechado funcionando perfeitamente!',
+          schedule: {at: new Date(Date.now() + sec * 1000), allowWhileIdle: true},
+          channelId: 'enfapp_alarms',
+          autoCancel: true,
+          extra: {url: '/?tab=plantoes', kind: 'test_alarm'},
+        },
+      ],
+    });
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -186,11 +450,15 @@ async function sendImmediateNativeNotif(opts: {
 }): Promise<boolean> {
   if (!isNative || !opts || !opts.title) return false;
   try {
-    await ensureNotificationChannel();
+    const ok = await ensureNotificationChannel();
+    if (!ok) return false;
+    const isMed = opts.kind === 'med_alarm' || opts.extra?.kind === 'med_alarm';
     const isAdm =
       opts.kind === 'adm_trial_end' ||
       opts.kind === 'adm_new_user' ||
       opts.channelId === 'enfapp_adm_alerts';
+    const isWa =
+      opts.kind === 'complete_whatsapp' || opts.extra?.kind === 'complete_whatsapp';
     const nid = Math.abs((opts.id ?? Math.floor(Date.now() % 2000000000)) | 0) || 9001;
     await LocalNotifications.schedule({
       notifications: [
@@ -198,9 +466,16 @@ async function sendImmediateNativeNotif(opts: {
           id: nid,
           title: opts.title,
           body: opts.body || '',
-          schedule: {at: new Date(Date.now() + 600), allowWhileIdle: true},
+          schedule: {at: new Date(Date.now() + 80), allowWhileIdle: true},
           channelId: opts.channelId || (isAdm ? 'enfapp_adm_alerts' : 'enfapp_alarms'),
-          actionTypeId: isAdm ? 'ENF_ADM_USER' : undefined,
+          actionTypeId: isMed
+            ? 'ENF_MED_ALARM'
+            : isAdm
+              ? 'ENF_ADM_USER'
+              : isWa
+                ? 'ENF_WA_COMPLETE'
+                : undefined,
+          autoCancel: true,
           extra: opts.extra || {},
         },
       ],
@@ -219,9 +494,10 @@ async function cancelNativeAlarms(ids?: number[]): Promise<void> {
       return;
     }
     const pending = await LocalNotifications.getPending();
-    if (pending.notifications?.length) {
+    const toCancel = (pending.notifications || []).filter((n) => n.id !== 980501);
+    if (toCancel.length) {
       await LocalNotifications.cancel({
-        notifications: pending.notifications.map((n) => ({id: n.id})),
+        notifications: toCancel.map((n) => ({id: n.id})),
       });
     }
   } catch {}
@@ -247,8 +523,18 @@ const bridge: EnfNativeBridge = {
   apiUrl,
   syncStatusBar,
   ensureNotificationChannel,
+  getNativeNotifStatus,
+  requestNativeNotifSetup,
+  requestAllNativePermissions,
+  requestCameraPermission,
+  requestMicrophonePermission,
+  requestBatteryUnrestricted,
+  openExactAlarmSettings,
+  openNativeNotifSettings,
+  openAppSettings,
   scheduleNativeAlarm,
   scheduleNativeAlarmsBatch,
+  scheduleDelayedTestAlarm,
   sendImmediateNativeNotif,
   cancelNativeAlarms,
   minimizeApp,
@@ -267,7 +553,37 @@ if (isNative) {
     document.documentElement.getAttribute('data-theme') !== 'light' &&
     window.matchMedia?.('(prefers-color-scheme: dark)').matches;
   void syncStatusBar(prefersDark);
-  void ensureNotificationChannel();
+  void ensureNotificationChannel().then(() => getNativeNotifStatus()).catch(() => {});
+
+  window.addEventListener('enf-native-perms-changed', () => {
+    void getNativeNotifStatus();
+  });
+
+  // Re-sync native alarms whenever app enters background or returns to foreground
+  CapApp.addListener('appStateChange', ({isActive}) => {
+    if (isActive) void getNativeNotifStatus();
+    try {
+      if (typeof window.ENF_ON_APP_STATE === 'function') {
+        window.ENF_ON_APP_STATE(isActive);
+      }
+    } catch {}
+  }).catch(() => {});
+
+  // Foreground notification delivery (ensure sound/UI fires immediately while app is open)
+  LocalNotifications.addListener('localNotificationReceived', (notification) => {
+    try {
+      const extra = (notification?.extra || {}) as Record<string, string>;
+      if (typeof window.ENF_ON_NATIVE_NOTIF_RECEIVED === 'function') {
+        window.ENF_ON_NATIVE_NOTIF_RECEIVED({
+          title: notification?.title || '',
+          body: notification?.body || '',
+          kind: extra.kind || '',
+          medKey: extra.medKey || '',
+          url: extra.url || '',
+        });
+      }
+    } catch {}
+  }).catch(() => {});
 
   // Notification tap / action handler (including app woken from closed state)
   LocalNotifications.addListener('localNotificationActionPerformed', (ev) => {

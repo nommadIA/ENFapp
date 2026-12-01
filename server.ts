@@ -27,6 +27,32 @@ function getAiClient(): GoogleGenAI {
   });
 }
 
+type TranscriptionSupabaseConfig = {url: string; apiKey: string};
+
+function getTranscriptionSupabaseConfig(): TranscriptionSupabaseConfig | null {
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+  const apiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+  return url && apiKey ? {url: url.replace(/\/+$/, ''), apiKey} : null;
+}
+
+async function getTranscriptionUserId(authorization: string | undefined, config: TranscriptionSupabaseConfig): Promise<string | null> {
+  const match = authorization?.match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+  const response = await fetch(config.url + '/auth/v1/user', {headers: {apikey: config.apiKey, Authorization: 'Bearer ' + match[1]}});
+  if (!response.ok) return null;
+  const user = await response.json();
+  return typeof user?.id === 'string' ? user.id : null;
+}
+
+async function consumeTranscriptionQuota(config: TranscriptionSupabaseConfig, authorization: string): Promise<boolean | null> {
+  const response = await fetch(config.url + '/rest/v1/rpc/consume_transcription_quota', {
+    method: 'POST',
+    headers: {apikey: config.apiKey, Authorization: authorization, 'Content-Type': 'application/json'},
+    body: '{}',
+  });
+  if (!response.ok) return null;
+  return (await response.json()) === true;
+}
 async function startServer() {
   const app = express();
   app.use(express.json({limit: '12mb'}));
@@ -50,7 +76,7 @@ async function startServer() {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,apikey');
     }
     if (req.method === 'OPTIONS') {
       res.status(204).end();
@@ -90,11 +116,30 @@ async function startServer() {
           appLightWide: !!d.appLightWide,
           devDark: typeof d.devDark === 'string' ? d.devDark : (typeof d.devSvg === 'string' ? d.devSvg : ''),
           devLight: typeof d.devLight === 'string' ? d.devLight : '',
+          favDark: typeof d.favDark === 'string' ? d.favDark : '',
+          favLight: typeof d.favLight === 'string' ? d.favLight : '',
+          homeDark: typeof d.homeDark === 'string' ? d.homeDark : '',
+          homeDarkWide: !!d.homeDarkWide,
+          homeLight: typeof d.homeLight === 'string' ? d.homeLight : '',
+          homeLightWide: !!d.homeLightWide,
         });
         return;
       }
     } catch {}
-    res.json({appDark: '', appDarkWide: false, appLight: '', appLightWide: false, devDark: '', devLight: ''});
+    res.json({
+      appDark: '',
+      appDarkWide: false,
+      appLight: '',
+      appLightWide: false,
+      devDark: '',
+      devLight: '',
+      favDark: '',
+      favLight: '',
+      homeDark: '',
+      homeDarkWide: false,
+      homeLight: '',
+      homeLightWide: false,
+    });
   });
 
   app.post('/api/brand-logos', (req, res) => {
@@ -108,6 +153,12 @@ async function startServer() {
         appLightWide: !!b.appLightWide,
         devDark: clip(b.devDark || b.devSvg),
         devLight: clip(b.devLight),
+        favDark: clip(b.favDark),
+        favLight: clip(b.favLight),
+        homeDark: clip(b.homeDark),
+        homeDarkWide: !!b.homeDarkWide,
+        homeLight: clip(b.homeLight),
+        homeLightWide: !!b.homeLightWide,
       };
       fs.writeFileSync(brandFile, JSON.stringify(payload), 'utf-8');
       res.json({ok: true});
@@ -611,145 +662,89 @@ async function startServer() {
     }
   });
 
-  // API: Transcrição Inteligente de Áudio para Evolução/Anotação de Enfermagem (PT-BR)
-  app.get('/api/transcribe-audio', (_req, res) => {
+  // API: Transcrição autenticada, com cota diária compartilhada com a Edge Function.
+  app.get('/api/transcribe-audio', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const key = Boolean(process.env.GEMINI_API_KEY || process.env.API_KEY);
-    res.status(key ? 200 : 503).json({ok: key, engine: 'gemini'});
+    const config = getTranscriptionSupabaseConfig();
+    if (!config) { res.status(503).json({ok: false, engine: 'disabled'}); return; }
+    try {
+      const userId = await getTranscriptionUserId(req.headers.authorization, config);
+      if (!userId) { res.status(401).json({error: 'Entre na sua conta para usar a transcrição.'}); return; }
+      const ready = Boolean(process.env.GEMINI_API_KEY || process.env.API_KEY);
+      res.status(ready ? 200 : 503).json({ok: ready, engine: 'gemini'});
+    } catch {
+      res.status(503).json({ok: false, error: 'Não foi possível validar a sessão agora.'});
+    }
   });
 
   app.post('/api/transcribe-audio', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
+      const config = getTranscriptionSupabaseConfig();
+      if (!config) { res.status(503).json({error: 'Transcrição indisponível neste servidor.'}); return; }
+      const authorization = req.headers.authorization || '';
+      const userId = await getTranscriptionUserId(authorization, config);
+      if (!userId) { res.status(401).json({error: 'Entre na sua conta para usar a transcrição.'}); return; }
+      if (!(process.env.GEMINI_API_KEY || process.env.API_KEY)) {
+        res.status(503).json({error: 'Transcrição indisponível neste servidor.'}); return;
+      }
+
       const {audioBase64, mimeType, context} = req.body || {};
       if (!audioBase64 || typeof audioBase64 !== 'string') {
-        res.status(400).json({error: 'Áudio não recebido para transcrição.'});
-        return;
+        res.status(400).json({error: 'Áudio não recebido para transcrição.'}); return;
       }
-
-      // Remove qualquer prefixo data URL (inclusive com parâmetros como ";codecs=opus;base64,")
-      const cleanBase64 = audioBase64
-        .replace(/^data:[^,]+,/i, '')
-        .replace(/\s+/g, '')
-        .trim();
-
+      const cleanBase64 = audioBase64.replace(/^data:[^,]+,/i, '').replace(/\s+/g, '').trim();
       if (!cleanBase64 || cleanBase64.length < 64) {
-        res.status(400).json({error: 'Áudio muito curto. Fale um pouco mais perto do microfone.'});
-        return;
+        res.status(400).json({error: 'Áudio muito curto. Fale um pouco mais perto do microfone.'}); return;
       }
-
+      if (cleanBase64.length > 8 * 1024 * 1024) {
+        res.status(413).json({error: 'O áudio é muito longo. Grave um trecho menor.'}); return;
+      }
       if (!/^[A-Za-z0-9+/=_-]+$/.test(cleanBase64)) {
-        res.status(400).json({error: 'Formato de áudio inválido. Tente gravar novamente.'});
-        return;
+        res.status(400).json({error: 'Formato de áudio inválido. Tente gravar novamente.'}); return;
       }
 
       const dataMimeMatch = /^data:([^;,]+)/i.exec(audioBase64);
-      const rawMime = (
-        typeof mimeType === 'string' && mimeType.trim()
-          ? mimeType
-          : dataMimeMatch?.[1] || ''
-      )
-        .split(';')[0]
-        .trim()
-        .toLowerCase();
-
-      const allowedMimes = new Set([
-        'audio/webm',
-        'audio/mp4',
-        'audio/m4a',
-        'audio/x-m4a',
-        'audio/mpeg',
-        'audio/mp3',
-        'audio/ogg',
-        'audio/wav',
-        'audio/aac',
-        'audio/flac',
-      ]);
+      const rawMime = (typeof mimeType === 'string' && mimeType.trim() ? mimeType : dataMimeMatch?.[1] || '')
+        .split(';')[0].trim().toLowerCase();
+      const allowedMimes = new Set(['audio/webm','audio/mp4','audio/m4a','audio/x-m4a','audio/mpeg','audio/mp3','audio/ogg','audio/wav','audio/aac','audio/flac']);
       const safeMime = allowedMimes.has(rawMime)
-        ? rawMime === 'audio/x-m4a' || rawMime === 'audio/m4a'
-          ? 'audio/mp4'
-          : rawMime === 'audio/mp3'
-            ? 'audio/mpeg'
-            : rawMime
+        ? rawMime === 'audio/x-m4a' || rawMime === 'audio/m4a' ? 'audio/mp4' : rawMime === 'audio/mp3' ? 'audio/mpeg' : rawMime
         : 'audio/webm';
+      const quotaResponse = await consumeTranscriptionQuota(config, authorization);
+      if (quotaResponse === null) {
+        res.status(503).json({error: 'Não foi possível validar o limite de uso. Tente novamente.'}); return;
+      }
+      if (!quotaResponse) {
+        res.status(429).json({error: 'Você atingiu o limite diário de transcrições. Tente novamente amanhã.'}); return;
+      }
 
-      const ctxHint =
-        typeof context === 'string' && context.trim()
-          ? ` Contexto: ${context.trim().slice(0, 120)}.`
-          : '';
-
-      const promptText =
-        'Transcreva integralmente este áudio falado em português do Brasil (pt-BR) por um profissional de enfermagem.' +
-        ctxHint +
-        ' Aplique rigorosamente a norma ortográfica brasileira vigente, com todos os acentos gráficos, cedilha, crase, pontuação natural (vírgulas, pontos finais, dois-pontos e parágrafos quando apropriado) e grafia correta de termos clínicos e de enfermagem (ex.: PA, FC, FR, SpO2, Tax, HGT, glicemia, decúbito, curativo, administração, medicação, diurese, evacuação, paciente orientado, eupneico, afebril).' +
-        ' Não invente informações que não foram ditas. Se não houver fala audível, retorne uma string vazia.' +
-        ' Retorne APENAS o texto final transcrito, sem títulos, sem aspas, sem prefixos e sem comentários.';
-
+      const ctxHint = typeof context === 'string' && context.trim() ? ' Contexto: ' + context.trim().slice(0, 120) + '.' : '';
+      const promptText = 'Transcreva integralmente este áudio falado em português do Brasil (pt-BR) por um profissional de enfermagem.' + ctxHint + ' Aplique rigorosamente a norma ortográfica brasileira vigente, com todos os acentos gráficos, cedilha, crase, pontuação natural (vírgulas, pontos finais, dois-pontos e parágrafos quando apropriado) e grafia correta de termos clínicos e de enfermagem (ex.: PA, FC, FR, SpO2, Tax, HGT, glicemia, decúbito, curativo, administração, medicação, diurese, evacuação, paciente orientado, eupneico, afebril).' + ' Não invente informações que não foram ditas. Se não houver fala audível, retorne uma string vazia.' + ' Retorne APENAS o texto final transcrito, sem títulos, sem aspas, sem prefixos e sem comentários.';
       const ai = getAiClient();
-      const parts = [
-        {
-          inlineData: {
-            mimeType: safeMime,
-            data: cleanBase64,
-          },
-        },
-        {text: promptText},
-      ];
-
+      const parts = [{inlineData: {mimeType: safeMime, data: cleanBase64}}, {text: promptText}];
       let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
       const timeoutPromise = new Promise<never>((_resolve, reject) => {
-        timeoutHandle = setTimeout(
-          () => reject(new Error('Tempo limite excedido na transcrição.')),
-          20000
-        );
+        timeoutHandle = setTimeout(() => reject(new Error('Tempo limite excedido na transcrição.')), 20000);
       });
-
       const response = await Promise.race([
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: {parts},
-          config: {
-            thinkingConfig: {thinkingLevel: ThinkingLevel.LOW},
-          },
-        }),
+        ai.models.generateContent({model: 'gemini-4-hydrogen', contents: {parts}, config: {thinkingConfig: {thinkingLevel: ThinkingLevel.LOW}}}),
         timeoutPromise,
-      ]).finally(() => {
-        if (timeoutHandle) clearTimeout(timeoutHandle);
-      });
-
+      ]).finally(() => { if (timeoutHandle) clearTimeout(timeoutHandle); });
       let rawText = typeof response.text === 'string' ? response.text : '';
       if (!rawText && Array.isArray(response.candidates)) {
-        rawText = response.candidates
-          .flatMap((c) => c?.content?.parts || [])
-          .map((p) => (typeof p?.text === 'string' ? p.text : ''))
-          .join(' ');
+        rawText = response.candidates.flatMap((c) => c?.content?.parts || []).map((p) => typeof p?.text === 'string' ? p.text : '').join(' ');
       }
-
-      const text = rawText
-        .replace(/^["“”'\s]+|["“”'\s]+$/g, '')
-        .trim();
-
-      if (!text) {
-        res.status(422).json({
-          error: 'Não foi possível identificar fala no áudio. Tente falar um pouco mais próximo do microfone.',
-        });
-        return;
-      }
-
+      const text = rawText.replace(/^['“”\s]+|['“”\s]+$/g, '').trim();
+      if (!text) { res.status(422).json({error: 'Não foi possível identificar fala no áudio. Tente gravar um trecho mais claro.'}); return; }
       res.json({text});
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : 'Erro ao transcrever o áudio.';
+      const msg = err instanceof Error ? err.message : 'Erro ao transcrever o áudio.';
       console.error('[transcribe-audio]', msg);
       const isTimeout = /tempo limite/i.test(msg);
-      res.status(isTimeout ? 504 : 500).json({
-        error: isTimeout
-          ? 'A transcrição demorou mais que o esperado. Tente gravar um trecho menor ou tente novamente.'
-          : 'Não foi possível transcrever o áudio agora. Verifique sua conexão e tente gravar novamente.',
-      });
+      res.status(isTimeout ? 504 : 500).json({error: isTimeout ? 'A transcrição demorou mais que o esperado. Tente gravar um trecho menor ou tente novamente.' : 'Não foi possível transcrever o áudio agora. Verifique sua conexão e tente gravar novamente.'});
     }
   });
-
   // ===== Minha Bio — Link Público Persistente (/api/bio/publish, /api/bio/:slug, /b/:slug) =====
   const biosFile = path.resolve(__dirname, 'public-bios.json');
   type PublicBioRecord = {

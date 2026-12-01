@@ -8,6 +8,20 @@ const rootDir = path.resolve(__dirname, '..');
 const publicDir = path.join(rootDir, 'public');
 const enfPublicDir = path.join(rootDir, 'enfapp', 'public');
 
+function copyDirSync(src, dest) {
+  fs.mkdirSync(dest, {recursive: true});
+  for (const entry of fs.readdirSync(src, {withFileTypes: true})) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      copyDirSync(srcPath, destPath);
+    } else if (entry.isFile()) {
+      fs.mkdirSync(path.dirname(destPath), {recursive: true});
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
 if (!fs.existsSync(enfPublicDir)) {
   console.log('[sync-deploy] enfapp/public not found — skipping static mirror.');
   process.exit(0);
@@ -24,7 +38,7 @@ const distAssets = path.join(distDir, 'assets');
 if (fs.existsSync(distAssets)) {
   const dstAssets = path.join(enfPublicDir, 'assets');
   if (fs.existsSync(dstAssets)) fs.rmSync(dstAssets, {recursive: true, force: true});
-  fs.cpSync(distAssets, dstAssets, {recursive: true, force: true});
+  copyDirSync(distAssets, dstAssets);
 }
 
 // 2. Sync PWA & deploy files from public/ into enfapp/public/
@@ -54,7 +68,7 @@ for (const dirName of ['auth', '.well-known']) {
   const srcDir = path.join(publicDir, dirName);
   const dstDir = path.join(enfPublicDir, dirName);
   if (fs.existsSync(srcDir)) {
-    fs.cpSync(srcDir, dstDir, {recursive: true, force: true});
+    copyDirSync(srcDir, dstDir);
   }
 }
 

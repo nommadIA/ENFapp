@@ -1,5 +1,39 @@
 apply plugin: 'com.android.application'
 
+def userHomeDir = System.getenv('USERPROFILE') ?: System.getProperty('user.home')
+def signingPropsFile = new File(userHomeDir, '.gradle/enfapp-signing.properties')
+def signingProps = new Properties()
+def signingConfigError = null
+def resolvedStoreFile = null
+
+if (!signingPropsFile.exists()) {
+    signingConfigError = "Credenciais de assinatura release nao encontradas em '${signingPropsFile.absolutePath}'. Crie o arquivo com storeFile, storePassword, keyAlias e keyPassword."
+} else {
+    signingPropsFile.withReader('UTF-8') { reader ->
+        signingProps.load(reader)
+    }
+    def requiredProps = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword']
+    def missingProps = requiredProps.findAll { key ->
+        !signingProps.getProperty(key)?.trim()
+    }
+    if (!missingProps.isEmpty()) {
+        signingConfigError = "Propriedades obrigatorias ausentes [${missingProps.join(', ')}] em '${signingPropsFile.absolutePath}'."
+    } else {
+        def storeFilePath = signingProps.getProperty('storeFile').trim()
+        def directStoreFile = new File(storeFilePath)
+        if (directStoreFile.isAbsolute()) {
+            resolvedStoreFile = directStoreFile
+        } else {
+            def projectRelativeFile = file(storeFilePath)
+            def propsRelativeFile = new File(signingPropsFile.parentFile, storeFilePath)
+            resolvedStoreFile = projectRelativeFile.exists() ? projectRelativeFile : (propsRelativeFile.exists() ? propsRelativeFile : projectRelativeFile)
+        }
+        if (!resolvedStoreFile.exists()) {
+            signingConfigError = "Arquivo de keystore nao encontrado em '${resolvedStoreFile.absolutePath}' (definido em storeFile de '${signingPropsFile.absolutePath}')."
+        }
+    }
+}
+
 android {
     namespace = "br.com.enfapp.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +41,8 @@ android {
         applicationId "br.com.enfapp.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 21700
-        versionName "2.17.0"
+        versionCode 21802
+        versionName "2.18.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,11 +50,33 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (signingConfigError == null) {
+                storeFile resolvedStoreFile
+                storePassword signingProps.getProperty('storePassword')
+                keyAlias signingProps.getProperty('keyAlias').trim()
+                keyPassword signingProps.getProperty('keyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def hasReleaseBuildTask = taskGraph.allTasks.any { task ->
+        task.project == project &&
+            !(task.name =~ /(?i)^test.*Release/) &&
+            (task.name =~ /(?i)release/)
+    }
+    if (hasReleaseBuildTask && signingConfigError != null) {
+        throw new GradleException(signingConfigError)
     }
 }
 

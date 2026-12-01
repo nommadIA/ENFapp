@@ -27,6 +27,7 @@ const requiredPermissions = [
   'android.permission.VIBRATE',
   'android.permission.WAKE_LOCK',
   'android.permission.RECEIVE_BOOT_COMPLETED',
+  'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
   'android.permission.RECORD_AUDIO',
   'android.permission.MODIFY_AUDIO_SETTINGS',
   'android.permission.CAMERA',
@@ -71,10 +72,15 @@ if (!manifest.includes('android:scheme="enfapp"')) {
   manifest = manifest.replace('</activity>', `${deepLinkIntent}\n        </activity>`);
 }
 
+if (/android:allowBackup\s*=\s*"[^"]*"/.test(manifest)) {
+  manifest = manifest.replace(/android:allowBackup\s*=\s*"[^"]*"/, 'android:allowBackup="false"');
+} else {
+  manifest = manifest.replace('<application', '<application android:allowBackup="false"');
+}
 fs.writeFileSync(manifestPath, manifest, 'utf8');
 console.log('[prepare-android] AndroidManifest.xml atualizado com permissões, Predictive Back e deep link enfapp:// ✓');
 
-// 2. Patch MainActivity.java to auto-grant WebView camera & microphone requests, edge-to-edge gesture bar & smooth overscroll
+// 2. Patch MainActivity.java to auto-grant WebView camera & microphone requests, edge-to-edge gesture bar & native background alarm bridge
 const mainActivityPath = path.join(
   appMainDir,
   'java',
@@ -89,13 +95,20 @@ if (fs.existsSync(mainActivityPath)) {
   const mainActivityCode = `package br.com.enfapp.app;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.AlarmManager;
+import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
-import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -109,6 +122,7 @@ public class MainActivity extends BridgeActivity {
     private static final int REQ_MEDIA_PERMS = 4021;
     private PermissionRequest pendingWebPermissionRequest = null;
 
+    @SuppressLint("JavascriptInterface")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -122,11 +136,86 @@ public class MainActivity extends BridgeActivity {
             WebView wv = this.bridge.getWebView();
             wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
             wv.setVerticalScrollBarEnabled(false);
+            wv.addJavascriptInterface(new EnfAndroidBridge(), "AndroidBridge");
             wv.setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
                 @Override
                 public void onPermissionRequest(final PermissionRequest request) {
                     runOnUiThread(() -> handleWebPermissionRequest(request));
                 }
+            });
+        }
+    }
+
+    public class EnfAndroidBridge {
+        @JavascriptInterface
+        public boolean isIgnoringBatteryOptimizations() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+            try {
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void requestIgnoreBatteryOptimizations() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+            runOnUiThread(() -> {
+                try {
+                    PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                    if (pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                        Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                        intent.setData(Uri.parse("package:" + getPackageName()));
+                        startActivity(intent);
+                    }
+                } catch (Exception e) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean canScheduleExactAlarms() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true;
+            try {
+                AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                return am != null && am.canScheduleExactAlarms();
+            } catch (Exception e) {
+                return true;
+            }
+        }
+
+        @JavascriptInterface
+        public void openExactAlarmSettings() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                    intent.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(intent);
+                } catch (Exception e) {
+                    openNotificationSettings();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openNotificationSettings() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent();
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        intent.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                        intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    } else {
+                        intent.setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        intent.setData(Uri.parse("package:" + getPackageName()));
+                    }
+                    startActivity(intent);
+                } catch (Exception ignored) {}
             });
         }
     }
@@ -174,7 +263,7 @@ public class MainActivity extends BridgeActivity {
 }
 `;
   fs.writeFileSync(mainActivityPath, mainActivityCode, 'utf8');
-  console.log('[prepare-android] MainActivity.java configurado (edge-to-edge + câmera/microfone WebView) ✓');
+  console.log('[prepare-android] MainActivity.java configurado (edge-to-edge + câmera/mic + bridge de alarmes e bateria) ✓');
 }
 
 // 3. Sync dark splash & theme colors
@@ -186,7 +275,6 @@ const colorsXml = `<?xml version="1.0" encoding="utf-8"?>
     <color name="colorPrimary">#0c0e0f</color>
     <color name="colorPrimaryDark">#0c0e0f</color>
     <color name="colorAccent">#4cc5b1</color>
-    <color name="ic_launcher_background">#0c0e0f</color>
 </resources>
 `;
 fs.writeFileSync(colorsPath, colorsXml, 'utf8');

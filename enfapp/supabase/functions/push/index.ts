@@ -174,11 +174,29 @@ async function run(c: any) {
           .slice(0, 16);
       }
     };
+    const fmtSec = (d: Date) => {
+      try {
+        return d.toLocaleString("sv-SE", { timeZone: tz }).slice(0, 19);
+      } catch {
+        return d
+          .toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo" })
+          .slice(0, 19);
+      }
+    };
+    const normHms = (t: string) => {
+      const p = String(t || "").trim().split(":");
+      const hh = String(Math.max(0, Math.min(23, Number(p[0]) || 0))).padStart(2, "0");
+      const mm = String(Math.max(0, Math.min(59, Number(p[1]) || 0))).padStart(2, "0");
+      const ss = String(Math.max(0, Math.min(59, Number(p[2]) || 0))).padStart(2, "0");
+      return `${hh}:${mm}:${ss}`;
+    };
     const nowDate = new Date();
     const nowMs = nowDate.getTime();
     const now = fmt(nowDate);
+    const nowSec = fmtSec(nowDate);
     const limite = fmt(new Date(nowMs - 48 * 3600e3));
     const lim30 = fmt(new Date(nowMs - 30 * 60e3));
+    const lim30Sec = fmtSec(new Date(nowMs - 30 * 60e3));
     const lim12h = fmt(new Date(nowMs - 12 * 3600e3));
 
     const { data } = await a
@@ -373,7 +391,7 @@ async function run(c: any) {
         const snzAt = Number(snzObj[key]) || 0;
         if (snzAt && nowMs >= snzAt && nowMs - snzAt <= 30 * 60e3) {
           items.push({
-            ref: `mdsnz|${key}|${Math.floor(snzAt / 60000)}`,
+            ref: `mdsnz|${key}|${Math.floor(snzAt / 1000)}`,
             title: "⏰ Alarme adiado · Medicamento",
             body: `${m.nome}${m.dose ? " · " + m.dose : ""}${m.pac ? " · " + m.pac : ""} (dose das ${t})`,
             isAlarm: true,
@@ -394,8 +412,8 @@ async function run(c: any) {
           continue;
         }
 
-        const due = `${hoje} ${t}`;
-        if (due > now || due < lim30) continue;
+        const due = `${hoje} ${normHms(t)}`;
+        if (due > nowSec || due < lim30Sec) continue;
         items.push({
           ref: `md|${key}`,
           title: "💊 Hora do medicamento · ENFapp",

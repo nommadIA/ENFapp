@@ -442,6 +442,14 @@ body.mb .hntf{width:42px;height:42px;border-radius:13px}
 .st-badge.st-teste{color:#60a5fa;background:color-mix(in srgb,#60a5fa 15%,transparent);border-color:color-mix(in srgb,#60a5fa 35%,transparent)}
 .st-badge.st-vencido{color:#fbbf24;background:color-mix(in srgb,#f59e0b 16%,transparent);border-color:color-mix(in srgb,#f59e0b 38%,transparent)}
 .st-badge.st-bloqueado{color:var(--er);background:color-mix(in srgb,var(--er) 16%,transparent);border-color:color-mix(in srgb,var(--er) 38%,transparent)}
+.m.trial-lock-m{z-index:9998;align-items:center;justify-content:center;padding:18px;background:rgba(5,9,7,.64);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.m.trial-lock-m>.trial-lock-box{width:min(390px,100%);border-radius:24px;padding:22px 20px 18px;text-align:center;background:color-mix(in srgb,var(--cd) 96%,transparent);border:1px solid color-mix(in srgb,var(--pr) 36%,var(--gb));box-shadow:0 22px 54px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16);animation:up .2s cubic-bezier(.22,1,.36,1)}
+.trial-lock-ico{width:54px;height:54px;margin:0 auto 12px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,#f59e0b 16%,transparent);border:1px solid color-mix(in srgb,#f59e0b 38%,transparent);color:#f59e0b}
+.trial-lock-ico svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trial-lock-box h3{margin:0 0 6px;font-size:1.06rem;font-weight:800;letter-spacing:-.015em;color:var(--tx)}
+.trial-lock-box p{margin:0 0 16px;font-size:.87rem;line-height:1.45;color:var(--mu)}
+.trial-lock-acts{display:flex;flex-direction:column;gap:8px}
+.trial-lock-acts .b{margin:0;width:100%}
 
 .plan-cyc{margin:0 0 16px}
 .plan-cyc .sv-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:.7rem;font-weight:800;background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
@@ -509,7 +517,24 @@ body.mb .hntf{width:42px;height:42px;border-radius:13px}
 .adm-kpis .k b{font-size:1.25rem}
 
 .ucard{padding:14px;border-radius:20px;border:1px solid var(--gb);background:color-mix(in srgb,var(--cd) 84%,transparent);margin:10px 0;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px #00000024}
-.ucard-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ucard-top{display:flex;align-items:flex-start;justify-content:flex-start;gap:13px}
+.ucard-av{width:68px;height:68px;border-radius:16px;flex:none;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,color-mix(in srgb,var(--pr-mid,#4d8a0a) 22%,var(--cd)),color-mix(in srgb,var(--pr-deep,#1f3806) 14%,var(--cd)));border:1.5px solid color-mix(in srgb,var(--pr) 34%,var(--gb));box-shadow:0 4px 12px rgba(0,0,0,.14)}
+.ucard-av.has-img{cursor:zoom-in}
+.ucard-av img{width:100%;height:100%;object-fit:cover;display:block}
+.ucard-av-init{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.15rem;font-weight:800;letter-spacing:-.02em;color:var(--pr-tx,var(--pr));text-transform:uppercase;user-select:none}
+.ucard-wa-miss{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:.71rem;font-weight:700;background:color-mix(in srgb,#f59e0b 16%,transparent);color:#d97706;border:1px solid color-mix(in srgb,#f59e0b 36%,transparent)}
+:root[data-et="dark"] .ucard-wa-miss{color:#fbbf24}
+@media(max-width:480px){.ucard-av{width:58px;height:58px;border-radius:14px}}
+.wa-inapp-bar{position:fixed;left:50%;top:calc(var(--app-sat,0px) + 64px);transform:translateX(-50%);width:min(540px,calc(100vw - 24px));z-index:9992;padding:13px 14px;border-radius:18px;border:1px solid color-mix(in srgb,#f59e0b 48%,var(--gb));background:color-mix(in srgb,var(--cd) 96%,#121a16);box-shadow:0 16px 38px rgba(0,0,0,.32);display:flex;flex-direction:column;gap:8px;animation:waBarIn .28s cubic-bezier(.22,1,.36,1)}
+:root[data-et="light"] .wa-inapp-bar{background:#fffef7;border-color:#f59e0b;box-shadow:0 14px 34px rgba(15,32,25,.16)}
+.wa-inapp-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.wa-inapp-top b{font-size:.9rem;line-height:1.25;color:var(--tx)}
+.wa-inapp-bar p{margin:0;font-size:.8rem;line-height:1.4;color:var(--mu)}
+.wa-inapp-x{all:unset;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mu);font-size:1rem;font-weight:700;flex:none}
+.wa-inapp-x:hover{background:color-mix(in srgb,var(--tx) 10%,transparent);color:var(--tx)}
+.wa-inapp-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wa-inapp-acts .b{margin:0;width:auto;min-height:36px;padding:6px 14px;font-size:.8rem;border-radius:10px}
+@keyframes waBarIn{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
 .ucard-info{min-width:0;flex:1}
 .ucard-info b{display:block;font-size:1rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ucard-info small{display:block;color:var(--mu);font-size:.8rem;line-height:1.35;overflow-wrap:anywhere}
@@ -1846,16 +1871,57 @@ body.dk .cfg-prof-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .ios-sw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .22s cubic-bezier(.22,1,.36,1)}
 .ios-sw input:checked+i{background:var(--pr)}
 .ios-sw input:checked+i::after{transform:translateX(20px)}
+.cfg-stack{padding-bottom:112px}
+body.mb .cfg-stack{padding-bottom:132px}
 .cfg-save-bar{
-  margin-top:16px;padding:14px 18px;border-radius:20px;
-  border:1px solid color-mix(in srgb,var(--pr) 36%,var(--gb));
-  background:linear-gradient(135deg,color-mix(in srgb,var(--pr) 14%,var(--cd)),color-mix(in srgb,var(--cd) 92%,transparent));
-  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
-  box-shadow:0 12px 30px rgba(0,0,0,.2);
+  position:sticky;bottom:16px;z-index:48;
+  margin-top:16px;padding:13px 16px;border-radius:20px;
+  border:1px solid color-mix(in srgb,var(--pr) 34%,var(--gb));
+  background:color-mix(in srgb,var(--cd) 92%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(165%);
+  backdrop-filter:blur(14px) saturate(165%);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  box-shadow:0 12px 32px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:box-shadow .2s ease,border-color .2s ease;
+  will-change:transform;
 }
-.cfg-save-bar>div b{display:block;font-size:.94rem}
-.cfg-save-bar>div small{display:block;font-size:.77rem;color:var(--mu)}
-.cfg-save-bar .b{width:auto;min-width:210px}
+body.mb .cfg-save-bar{bottom:92px}
+body.mb.bar-min .cfg-save-bar{bottom:20px}
+.cfg-save-bar.dragging{
+  box-shadow:0 18px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.45);
+  border-color:var(--pr);
+  user-select:none;-webkit-user-select:none;
+}
+.cfg-save-bar.has-pending{
+  border-color:var(--pr);
+  box-shadow:0 12px 34px color-mix(in srgb,var(--pr) 24%,rgba(0,0,0,.2));
+}
+.cfg-save-left{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+.cfg-save-grip{
+  width:24px;height:38px;border-radius:10px;flex:none;
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  background:color-mix(in srgb,var(--tx) 6%,transparent);
+  border:1px solid color-mix(in srgb,var(--tx) 10%,transparent);
+  cursor:ns-resize;touch-action:none;color:var(--mu);
+  transition:background .15s ease,color .15s ease;
+}
+.cfg-save-grip:hover,.cfg-save-bar.dragging .cfg-save-grip{
+  background:color-mix(in srgb,var(--pr) 16%,transparent);
+  color:var(--pr-tx,var(--pr));
+}
+.cfg-save-grip i{display:block;width:10px;height:2px;border-radius:99px;background:currentColor;opacity:.72}
+.cfg-save-bar .cfg-save-txt{min-width:0;flex:1}
+.cfg-save-bar .cfg-save-txt b{display:block;font-size:.94rem;line-height:1.25}
+.cfg-save-bar .cfg-save-txt small{display:block;font-size:.77rem;color:var(--mu);line-height:1.3}
+.cfg-save-bar .b{width:auto;min-width:200px;margin:0;flex:none}
+.cfg-draft-hint{
+  display:none;align-items:center;gap:6px;margin-top:8px;padding:7px 11px;border-radius:11px;
+  font-size:.76rem;font-weight:700;
+  background:color-mix(in srgb,var(--pr) 12%,var(--cd));
+  border:1px solid color-mix(in srgb,var(--pr) 34%,var(--gb));
+  color:var(--pr-tx,var(--pr));
+}
+.cfg-draft-hint.show{display:flex}
 @media(max-width:600px){.cfg-save-bar .b{width:100%}}
 
 /* ===== Minha Bio — Cartão de Visita Digital ===== */
@@ -2055,16 +2121,16 @@ body.dk .mkt-grid{grid-template-columns:1.06fr 1fr;gap:22px;align-items:start}
   display:flex;flex-direction:column;gap:12px;
 }
 .mkt-card h2{margin:0!important;font-size:1.08rem}
-.mkt-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mkt-tools{display:grid;grid-template-columns:1fr;gap:8px}
 .mkt-tbtn{
   all:unset;box-sizing:border-box;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  padding:12px 8px;border-radius:16px;text-align:center;
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+  padding:11px 14px;border-radius:14px;text-align:center;
   border:1px solid var(--gb);background:color-mix(in srgb,var(--bg) 54%,transparent);
-  color:var(--tx);font-size:.76rem;font-weight:700;cursor:pointer;
+  color:var(--tx);font-size:.84rem;font-weight:700;cursor:pointer;
   transition:transform .15s,border-color .2s,box-shadow .2s;
 }
-.mkt-tbtn svg{width:22px;height:22px;stroke:var(--pr);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mkt-tbtn svg{width:20px;height:20px;stroke:var(--pr);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mkt-tbtn:hover{border-color:var(--pr);transform:translateY(-1px)}
 .mkt-tbtn:active{transform:scale(.95)}
 .mkt-tbtn.smart{
@@ -11953,14 +12019,38 @@ body.mb .bar button svg{
 .med-mini-btn.danger{color:var(--er);border-color:color-mix(in srgb,var(--er) 34%,transparent);background:color-mix(in srgb,var(--er) 9%,var(--cd))}
 .med-mini-btn.trash{color:var(--pr);border-color:color-mix(in srgb,var(--pr) 34%,transparent);background:color-mix(in srgb,var(--pr) 9%,var(--cd))}
 .reg-card-r{display:flex;align-items:center;gap:8px;flex:none}
-.reg-del-btn,.med-del-btn{
+.reg-del-btn{
   width:32px;height:32px;border-radius:10px;border:1px solid color-mix(in srgb,var(--er) 30%,transparent);
   background:color-mix(in srgb,var(--er) 10%,transparent);color:var(--er);
   display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none;
   transition:background .15s ease,transform .15s ease;
 }
-.reg-del-btn:active,.med-del-btn:active{transform:scale(.94)}
-.reg-del-btn svg,.med-del-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.reg-del-btn:active{transform:scale(.94)}
+.reg-del-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ac button.med-del-btn{
+  width:auto;height:auto;min-height:36px;padding:6px 11px;border-radius:10px;
+  font-size:.8rem;font-weight:600;white-space:nowrap;
+  background:color-mix(in srgb,var(--er,#ef4444) 18%,rgba(127,29,29,.22))!important;
+  border:1px solid color-mix(in srgb,var(--er,#ef4444) 48%,transparent)!important;
+  color:#fecaca!important;
+  transition:background .15s ease,border-color .15s ease,transform .15s ease;
+}
+.ac button.med-del-btn:hover{
+  background:color-mix(in srgb,var(--er,#ef4444) 28%,rgba(127,29,29,.32))!important;
+  border-color:color-mix(in srgb,var(--er,#ef4444) 68%,transparent)!important;
+}
+.ac button.med-del-btn:active{transform:scale(.96)}
+:root[data-theme="light"] .ac button.med-del-btn,
+:root[data-et="light"] .ac button.med-del-btn{
+  background:color-mix(in srgb,#dc2626 12%,#fff5f5)!important;
+  border:1px solid color-mix(in srgb,#dc2626 34%,transparent)!important;
+  color:#b91c1c!important;
+}
+:root[data-theme="light"] .ac button.med-del-btn:hover,
+:root[data-et="light"] .ac button.med-del-btn:hover{
+  background:color-mix(in srgb,#dc2626 18%,#fee2e2)!important;
+  border-color:color-mix(in srgb,#dc2626 52%,transparent)!important;
+}
 .trash-list{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto;margin:10px 0 14px}
 .trash-item{
   padding:11px 12px;border-radius:14px;border:1px solid var(--gb);background:var(--cd);
@@ -14449,11 +14539,40 @@ h1,h2,h3{color:var(--tx)}
   border:1px solid rgba(255,255,255,.22)!important;
 }
 
-/* Botões principais, fantasmas, chips e segmentos com contraste WCAG garantido */
-.b{
-  background:var(--pr)!important;
-  color:var(--on)!important;
-  font-weight:700;
+/* Botões principais: Claro = Verde rico + Texto Verde Neon | Escuro = Verde Neon + Texto Verde Escuro */
+.b:not(.ghost):not(.wa-btn):not(.em-btn):not(.card-btn){
+  background:linear-gradient(180deg,var(--btn-dk-top,var(--pr-neon,#b6ff33)) 0%,var(--btn-dk-bot,#98e619) 100%)!important;
+  color:var(--btn-dk-tx,var(--pr-deep,#1a3b04))!important;
+  border:1px solid color-mix(in srgb,#ffffff 34%,var(--btn-dk-top,#b6ff33))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px color-mix(in srgb,var(--btn-dk-top,#b6ff33) 26%,transparent)!important;
+  font-weight:800;
+}
+.b:not(.ghost):not(.wa-btn):not(.em-btn):not(.card-btn) svg,
+.b:not(.ghost):not(.wa-btn):not(.em-btn):not(.card-btn) .bi{
+  stroke:currentColor!important;
+}
+:root[data-theme="light"] .b:not(.ghost):not(.wa-btn):not(.em-btn):not(.card-btn),
+:root[data-et="light"] .b:not(.ghost):not(.wa-btn):not(.em-btn):not(.card-btn){
+  background:linear-gradient(180deg,var(--btn-lt-top,#519409) 0%,var(--btn-lt-bot,#3e7306) 100%)!important;
+  color:var(--btn-lt-tx,var(--pr-neon,#c4ff3d))!important;
+  border:1px solid color-mix(in srgb,var(--btn-lt-tx,#c4ff3d) 36%,var(--btn-lt-top,#519409))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 6px 16px color-mix(in srgb,var(--btn-lt-bot,#3e7306) 28%,transparent)!important;
+  font-weight:800;
+}
+:root[data-theme="dark"] .dk-qact,
+:root[data-et="dark"] .dk-qact,
+.dk-qact{
+  background:linear-gradient(180deg,var(--btn-dk-top,var(--pr-neon,#b6ff33)) 0%,var(--btn-dk-bot,#98e619) 100%)!important;
+  color:var(--btn-dk-tx,var(--pr-deep,#1a3b04))!important;
+  border:1px solid color-mix(in srgb,#ffffff 30%,var(--btn-dk-top,#b6ff33))!important;
+  font-weight:800!important;
+}
+:root[data-theme="light"] .dk-qact,
+:root[data-et="light"] .dk-qact{
+  background:linear-gradient(180deg,var(--btn-lt-top,#519409) 0%,var(--btn-lt-bot,#3e7306) 100%)!important;
+  color:var(--btn-lt-tx,var(--pr-neon,#c4ff3d))!important;
+  border:1px solid color-mix(in srgb,var(--btn-lt-tx,#c4ff3d) 34%,var(--btn-lt-top,#519409))!important;
+  font-weight:800!important;
 }
 .b.ghost{
   background:var(--cd)!important;
@@ -14468,12 +14587,32 @@ h1,h2,h3{color:var(--tx)}
 .chip.on,
 .seg button.on,
 .pl-kind-tabs button.on,
-.pac-chips button.on{
-  background:var(--pr)!important;
-  color:var(--on)!important;
+.pac-chips button.on,
+.nbanner-act .pri,
+.ncard-act .pri{
+  background:linear-gradient(180deg,var(--btn-dk-top,var(--pr-neon,#b6ff33)) 0%,var(--btn-dk-bot,#98e619) 100%)!important;
+  color:var(--btn-dk-tx,var(--pr-deep,#1a3b04))!important;
   border-color:transparent!important;
   font-weight:800!important;
 }
+:root[data-theme="light"] .chip.on,
+:root[data-et="light"] .chip.on,
+:root[data-theme="light"] .seg button.on,
+:root[data-et="light"] .seg button.on,
+:root[data-theme="light"] .pl-kind-tabs button.on,
+:root[data-et="light"] .pl-kind-tabs button.on,
+:root[data-theme="light"] .pac-chips button.on,
+:root[data-et="light"] .pac-chips button.on,
+:root[data-theme="light"] .nbanner-act .pri,
+:root[data-et="light"] .nbanner-act .pri,
+:root[data-theme="light"] .ncard-act .pri,
+:root[data-et="light"] .ncard-act .pri{
+  background:linear-gradient(180deg,var(--btn-lt-top,#519409) 0%,var(--btn-lt-bot,#3e7306) 100%)!important;
+  color:var(--btn-lt-tx,var(--pr-neon,#c4ff3d))!important;
+  border-color:color-mix(in srgb,var(--btn-lt-tx,#c4ff3d) 34%,var(--btn-lt-top,#519409))!important;
+  font-weight:800!important;
+}
+.chip.on svg,.seg button.on svg,.dk-qact svg{stroke:currentColor!important}
 .seg{
   background:var(--cd-2);
   border:1px solid var(--bd);
@@ -14866,7 +15005,7 @@ window.ENF_HANDLE_DEEP_LINK=function(rawUrl){
   }catch(e){}
 })();
 const $=s=>document.querySelector(s),L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},
-S=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(/^enf_(plantoes|meds|medlog|snz|contas|receber|recAc|prev_ntf|snd_on|medfired|fimfired|ntf|pl_prev_fired|push)$/.test(k)){window._rtCacheDirty=true;if(window._liveUpState)window._liveUpState.dirty=true}}catch(e){alert('Sem espaço para salvar. Use um arquivo menor.')}},
+S=(k,v)=>{try{if(typeof isTrialExpiredReadOnly==='function'&&isTrialExpiredReadOnly()&&/^enf_(plantoes|plantoes_arch|hc|desp|contas|receber|recAc|rel|docs|meds|medlog|med_trash|mkt|mktl|bars|sig|stk|bio|tl_order)$/.test(String(k||'')))return;localStorage.setItem(k,JSON.stringify(v));if(/^enf_(plantoes|meds|medlog|snz|contas|receber|recAc|prev_ntf|snd_on|medfired|fimfired|ntf|pl_prev_fired|push)$/.test(k)){window._rtCacheDirty=true;if(window._liveUpState)window._liveUpState.dirty=true}}catch(e){alert('Sem espaço para salvar. Use um arquivo menor.')}},
 esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
 R=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),D=s=>s?s.split('-').reverse().join('/'):'',
 dd=s=>Math.round((new Date(s+'T00:00')-new Date().setHours(0,0,0,0))/864e5),
@@ -14915,7 +15054,7 @@ if(!window._n&&al.length&&'Notification' in window&&Notification.permission=='gr
 else if(tab=='med')b=medV();else if(tab=='mkt')b=mktV();else if(tab=='fin'){b=typeof finV==='function'?finV():(()=>{const rc=G('plantoes').filter(x=>['Realizado','Aguardando pagamento','Recebido'].includes(x.status)).map(x=>({valor:+x.valor||0,pago:x.status=='Recebido'})),ct=G('contas'),sm=(a,f)=>a.filter(f).reduce((s,r)=>s+r.valor,0),rec=sm(rc,r=>r.pago),pen=sm(rc,r=>!r.pago),ds=sm(G('desp'),()=>1),cp=sm(ct,c=>c.pago),cf=sm(ct,c=>!c.pago),bal=rec-ds-cp;return `<h1>Financeiro</h1><div class="g fin-grid"><div class="k fin-k k-ok"><div class="fin-k-hd"><small>Recebido</small></div><b class="v-ok">${R(rec)}</b></div><div class="k fin-k k-in"><div class="fin-k-hd"><small>A receber</small></div><b class="v-in">${R(pen)}</b></div><div class="k fin-k k-er"><div class="fin-k-hd"><small>Despesas</small></div><b class="v-er">${R(ds)}</b></div><div class="k fin-k k-wn"><div class="fin-k-hd"><small>Contas a pagar</small></div><b class="v-wn">${R(cf)}</b></div></div><div class="k fin-k fin-bal ${bal>=0?'k-ok':'k-er'}"><small>Saldo líquido</small><b class="${bal>=0?'v-ok':'v-er'}">${R(bal)}</b></div><h2 style="margin-top:20px">Contas a pagar</h2>`+list('contas')})()}
 else if(tab=='mkt'){b=`<h1>Mercado</h1><div class="k"><small>Saldo disponível</small><b style="font-size:1.8rem">${R(M.saldo)}</b></div>
 <label>Recarregar saldo (R$)</label><div class="row"><input id="rv" type="number" step="0.01"><button class="b" onclick="rec()">Recarregar</button></div>
-<h2 style="margin-top:18px">Adicionar produto</h2><div class="row" style="margin-bottom:10px"><button class="b ghost" onclick="aud()">Falar produto</button><button class="b ghost" onclick="scan()">Ler código de barras</button></div><div class="row"><input id="pn" placeholder="Produto"><input id="pp" type="number" step="0.01" placeholder="Preço"><input id="pq" type="number" value="1" min="1"></div><p></p><button class="b" onclick="prod()">Adicionar e dar baixa</button>
+<h2 style="margin-top:18px">Adicionar produto</h2><div class="row" style="margin-bottom:10px"><button class="b ghost" onclick="aud()">Falar produto</button></div><div class="row"><input id="pn" placeholder="Produto"><input id="pp" type="number" step="0.01" placeholder="Preço"><input id="pq" type="number" value="1" min="1"></div><p></p><button class="b" onclick="prod()">Adicionar e dar baixa</button>
 <h2 style="margin-top:18px">Lista (${M.itens.length})</h2>`+(M.itens.map((i,x)=>`<div class="c"><div><b>${esc(i.n)}</b><small>${i.q} × ${R(i.p)} = ${R(i.p*i.q)}</small></div><div class="ac"><button onclick="rmp(${x})">Remover e estornar</button></div></div>`).join('')||'<p class="mu">Nenhum produto ainda.</p>')+`<p class="mu">Total gasto: ${R(M.itens.reduce((s,i)=>s+i.p*i.q,0))}</p>`}
 else if(tab=='plantoes')b=plantV();else if(tab=='rel')b=typeof relV==='function'?relV():(`<h1>${C.rel.t}</h1>`+list('rel'));else if(tab=='docs')b=typeof docsV==='function'?docsV():(`<h1>${C.docs.t}</h1>`+sig()+list('docs'));else if(tab=='bio')b=bioV();else if(tab=='fic')b=fic();else if(tab=='cfg')b=cfgV();else if(tab=='plano')b=planoV();else if(tab=='adm')b=admV();else if(tab=='kpi_editor')b=typeof kpiEditorV==='function'?kpiEditorV():homeV();else if(tab=='shift_img_editor')b=typeof shiftImgEditorV==='function'?shiftImgEditorV():plantV();else if(C[tab])b=`<h1>${C[tab].t}</h1>`+list(tab);else{tab='home';b=homeV()}
 const appEl=$('#app');
@@ -15367,7 +15506,7 @@ setTimeout(rt,1500);
 SKP.push('enf_prof','enf_avt','enf_avp','enf_owner','enf_saved_cred');
 const TN={docs:'Documentos',plantoes:'Plantões',hc:'Homecares',receber:'A receber',desp:'Despesas',rel:'Evolução',fin:'Financeiro',mkt:'Mercado',fic:'Produtividade'},
 B5=['docs','plantoes','hc','receber','desp'],PL={basico:{n:'Básico',t:B5},profissional:{n:'Profissional',t:[...B5,'rel','fin','mkt','fic']},premium:{n:'Premium',t:null}},
-prof=()=>L('enf_prof',{plan:'basico',role:'user'}),can=k=>{const p=prof(),d=PL[p.plan];return p.role=='master'||!d||!d.t||['home','cfg','plano','adm','kpi_editor','shift_img_editor'].includes(k)||d.t.includes(k)},prem=()=>{const p=prof();return p.role=='master'||p.plan=='premium'};
+prof=()=>L('enf_prof',{plan:'basico',role:'user'}),can=k=>{const p=prof(),d=PL[p.plan];if(typeof isTrialExpiredReadOnly==='function'&&isTrialExpiredReadOnly()&&!['adm','kpi_editor','shift_img_editor'].includes(k))return true;return p.role=='master'||!d||!d.t||['home','cfg','plano','adm','kpi_editor','shift_img_editor'].includes(k)||d.t.includes(k)},prem=()=>{const p=prof();return p.role=='master'||p.plan=='premium'};
 IC.adm='<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-4 3.4-6 7-6s6.2 2 7 6M17 5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.6 2.4 4 5"/>';
 const avc=z=>{const a=L('enf_avt','');return a?`<img src="${a}" alt="Foto do perfil">`:`<svg viewBox="0 0 24 24" aria-hidden="true" style="width:${z*.5}px;height:${z*.5}px;stroke:var(--mu);fill:none;stroke-width:1.6;stroke-linecap:round"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>`};
 const GLOBAL_PUBLIC_KEYS=['enf_sb','enf_v','enf_brand_logos','enf_pcfg','enf_app_ver_seen','enf_home_kpi_vis','enf_checkout_vis','enf_shift_img_vis','enf_rel_banner_vis','enf_prod_banner_vis','enf_fin_banner_vis','enf_login_bg_mob','enf_login_bg_dk','enf_saved_cred','enf_visited_user'];
@@ -16029,26 +16168,29 @@ async function claimPushOnServer(sub){
   const plat=getPushPlatform();
   const ua=(navigator.userAgent||'').slice(0,220);
   const c=SB();
-  // 1) Tenta RPC claim_push (6 params)
-  let rr=await sbq('/rest/v1/rpc/claim_push',{method:'POST',body:JSON.stringify({p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_tz:tz,p_platform:plat,p_ua:ua})});
-  if(rr.ok)return;
+  // 1) Tenta RPC claim_push (6 params) e depois versão legada (4 params)
+  let rr=await sbq('/rest/v1/rpc/claim_push',{method:'POST',body:JSON.stringify({p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_tz:tz,p_platform:plat,p_ua:ua})}).catch(()=>null);
+  if(rr&&rr.ok)return;
+  let rr4=await sbq('/rest/v1/rpc/claim_push',{method:'POST',body:JSON.stringify({p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_tz:tz})}).catch(()=>null);
+  if(rr4&&rr4.ok)return;
   // 2) Tenta Edge Function /functions/v1/push?action=claim (resiliente a colunas opcionais e troca de conta)
   const ef=await sbq('/functions/v1/push?action=claim',{method:'POST',body:JSON.stringify({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,tz,platform:plat,user_agent:ua})}).catch(()=>null);
   if(ef&&ef.ok)return;
-  // 3) Fallback direto PostgREST upsert sem coluna updated_at (funciona imediatamente mesmo se schema antigo não tiver updated_at)
+  // 3) Fallback direto PostgREST upsert/patch/reinsert sem coluna updated_at
   if(c&&c.uid){
     const baseRow={endpoint:j.endpoint,user_id:c.uid,p256dh:j.keys.p256dh,auth:j.keys.auth,tz};
-    let dr=await sbq('/rest/v1/push_subscriptions?on_conflict=endpoint',{method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({...baseRow,platform:plat,user_agent:ua})});
-    if(dr.ok)return;
-    dr=await sbq('/rest/v1/push_subscriptions?on_conflict=endpoint',{method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(baseRow)});
-    if(dr.ok)return;
-    // Se já existir linha antiga com outro estado/política, tenta limpar do usuário atual e reinserir
+    let dr=await sbq('/rest/v1/push_subscriptions?on_conflict=endpoint',{method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({...baseRow,platform:plat,user_agent:ua})}).catch(()=>null);
+    if(dr&&dr.ok)return;
+    dr=await sbq('/rest/v1/push_subscriptions?on_conflict=endpoint',{method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(baseRow)}).catch(()=>null);
+    if(dr&&dr.ok)return;
+    const pr=await sbq('/rest/v1/push_subscriptions?endpoint=eq.'+encodeURIComponent(j.endpoint)+'&user_id=eq.'+encodeURIComponent(c.uid),{method:'PATCH',h:{Prefer:'return=minimal'},body:JSON.stringify({p256dh:j.keys.p256dh,auth:j.keys.auth,tz})}).catch(()=>null);
+    if(pr&&pr.ok)return;
     await sbq('/rest/v1/push_subscriptions?endpoint=eq.'+encodeURIComponent(j.endpoint),{method:'DELETE'}).catch(()=>{});
-    dr=await sbq('/rest/v1/push_subscriptions',{method:'POST',h:{Prefer:'return=minimal'},body:JSON.stringify(baseRow)});
-    if(dr.ok)return;
-    throw new Error(await dr.text());
+    dr=await sbq('/rest/v1/push_subscriptions',{method:'POST',h:{Prefer:'return=minimal'},body:JSON.stringify(baseRow)}).catch(()=>null);
+    if(dr&&dr.ok)return;
+    throw new Error(dr?await dr.text():'Não foi possível registrar o dispositivo no servidor de push.');
   }
-  throw new Error(await rr.text());
+  throw new Error(rr?await rr.text():'Entre na sua conta para registrar o push neste dispositivo.');
 }
 async function pushOn(q){try{const c=SB();const isNat=!!(window.ENF_NATIVE&&window.ENF_NATIVE.isNative);
 if(isNat){
@@ -16119,8 +16261,9 @@ try{if('periodicSync' in reg){reg.periodicSync.register('enfapp-alarms-sync',{mi
 S('enf_push',1);if(typeof syncShiftsToSw==='function')syncShiftsToSw({force:true});if(SB().tok&&typeof sbup==='function')await sbup(1);if(!q){if(typeof playNotifSound==='function')playNotifSound('notif');snack('Notificações e alarmes (app fechado) ativados em '+getPushPlatformLabel()+' ✓');render();if(tab=='cfg')permSt()}else{if(tab=='med')render();if(tab=='cfg')permSt()}}catch(e){if(!q)sbe(e)}}
 async function flushPendingPushSubFromSw(){try{if(!SB().tok||!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.ready;if(reg.active)reg.active.postMessage({type:'GET_PENDING_SUB'})}catch(_){}}
 async function pushDeviceIsActive(){try{if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative){const st=await window.ENF_NATIVE.getNativeNotifStatus();window._nativeNotifStatus=st;return st.display==='granted'&&L('enf_push',1)!==0}const c=SB();if(!c.tok||!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)||Notification.permission!=='granted')return false;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return false;const r=await sbq('/rest/v1/push_subscriptions?select=endpoint&endpoint=eq.'+encodeURIComponent(sub.endpoint));if(!r.ok)return false;const rows=await r.json();return Array.isArray(rows)&&rows.some(x=>x.endpoint===sub.endpoint)}catch(e){return false}}
-async function pushTest(){try{if(typeof playNotifSound==='function')playNotifSound('notif');if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative){const ok=await window.ENF_NATIVE.sendImmediateNativeNotif({id:980201,title:'🔔 Notificação de teste · ENFapp',body:'Notificações nativas do APK Android funcionando perfeitamente!',kind:'test_notif',extra:{url:'/?tab=home',kind:'test_notif'}});snack(ok?'Notificação nativa enviada na barra do Android ✓':'Libere a permissão de notificações do ENFapp no Android.');return}const q=await sbq('/functions/v1/push?action=test',{method:'POST',body:'{}'}),j=await q.json().catch(()=>({}));if(!q.ok)throw new Error(j.error||'Falha ao enviar teste.');snack(j.enviadas?`Notificação de teste enviada para ${j.enviadas} aparelho(s) ✓`:(j.falhasTemporarias?'Falha temporária no servidor de push. Tente novamente.':'Nenhum aparelho ativo. Toque em Ativar push (app fechado).'))}catch(e){sbe(e)}}
-async function pushTestAlarm(){try{if(typeof playNotifSound==='function')playNotifSound('alarm');if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative){const ok=await window.ENF_NATIVE.scheduleDelayedTestAlarm(5);snack(ok?'Alarme agendado para 5 segundos! Pode fechar o app ou bloquear a tela para testar ✓':'Libere a permissão de notificações do ENFapp no Android.');return}const q=await sbq('/functions/v1/push?action=test_alarm',{method:'POST',body:'{}'}),j=await q.json().catch(()=>({}));if(!q.ok)throw new Error(j.error||'Falha ao enviar alarme de teste.');snack(j.enviadas?`Alarme em alta prioridade enviado para ${j.enviadas} aparelho(s) ✓`:(j.falhasTemporarias?'Falha temporária ao enviar alarme. Tente novamente.':'Nenhum aparelho ativo. Toque em Ativar push (app fechado).'))}catch(e){sbe(e)}}
+async function showLocalSwNotif(title,body,isAlarm){try{if(!('Notification' in window)||Notification.permission!=='granted')return false;const opts={body,icon:'/icon-192.png',badge:'/icon-192.png',tag:isAlarm?'enf-test-alarm':'enf-test-notif',renotify:true,requireInteraction:Boolean(isAlarm),vibrate:isAlarm?[500,180,500,180,500,180,500]:[200,100,200],data:{url:isAlarm?'/?tab=med':'/?tab=home',kind:isAlarm?'med_alarm':'test_notif'}};if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.ready;if(reg&&typeof reg.showNotification==='function'){await reg.showNotification(title,opts);return true}}new Notification(title,opts);return true}catch(_){return false}}
+async function pushTest(){try{if(typeof playNotifSound==='function')playNotifSound('notif');if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative){const ok=await window.ENF_NATIVE.sendImmediateNativeNotif({id:980201,title:'🔔 Notificação de teste · ENFapp',body:'Notificações nativas do APK Android funcionando perfeitamente!',kind:'test_notif',extra:{url:'/?tab=home',kind:'test_notif'}});snack(ok?'Notificação nativa enviada na barra do Android ✓':'Libere a permissão de notificações do ENFapp no Android.');return}let q=await sbq('/functions/v1/push?action=test',{method:'POST',body:'{}'}).catch(()=>null),j=q?await q.json().catch(()=>({})):{};if(q&&q.ok&&!j.enviadas&&'Notification' in window&&Notification.permission==='granted'&&SB().tok){await pushOn(1).catch(()=>{});q=await sbq('/functions/v1/push?action=test',{method:'POST',body:'{}'}).catch(()=>null);j=q?await q.json().catch(()=>({})):{}}if(q&&q.ok&&j.enviadas){snack(`Notificação de teste enviada para ${j.enviadas} aparelho(s) ✓`);return}const locOk=await showLocalSwNotif('🔔 Notificação de teste · ENFapp','Notificações neste aparelho funcionando perfeitamente!',false);if(locOk){snack('Notificação de teste enviada neste aparelho ✓');return}if(!q||!q.ok)throw new Error(j.error||'Falha ao enviar teste.');snack(j.falhasTemporarias?'Falha temporária no servidor de push. Tente novamente.':'Nenhum aparelho ativo. Toque em Ativar push (app fechado).')}catch(e){sbe(e)}}
+async function pushTestAlarm(){try{if(typeof playNotifSound==='function')playNotifSound('alarm');if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative){const ok=await window.ENF_NATIVE.scheduleDelayedTestAlarm(5);snack(ok?'Alarme agendado para 5 segundos! Pode fechar o app ou bloquear a tela para testar ✓':'Libere a permissão de notificações do ENFapp no Android.');return}let q=await sbq('/functions/v1/push?action=test_alarm',{method:'POST',body:'{}'}).catch(()=>null),j=q?await q.json().catch(()=>({})):{};const invalidAct=!q||!q.ok||/ação inválida|acao invalida|invalid/i.test(String(j.error||''));if(invalidAct){q=await sbq('/functions/v1/push?action=test',{method:'POST',body:'{}'}).catch(()=>null);j=q?await q.json().catch(()=>({})):{}}if(q&&q.ok&&!j.enviadas&&'Notification' in window&&Notification.permission==='granted'&&SB().tok){await pushOn(1).catch(()=>{});q=await sbq('/functions/v1/push?action='+(invalidAct?'test':'test_alarm'),{method:'POST',body:'{}'}).catch(()=>null);j=q?await q.json().catch(()=>({})):{}}if(invalidAct){await showLocalSwNotif('⏰ Alarme de teste · ENFapp','Alarme sonoro e notificação em alta prioridade funcionando!',true)}if(q&&q.ok&&j.enviadas){snack(`Alarme de teste enviado para ${j.enviadas} aparelho(s) ✓`);return}const locOk=invalidAct?true:await showLocalSwNotif('⏰ Alarme de teste · ENFapp','Alarme sonoro e notificação em alta prioridade funcionando!',true);if(locOk){snack('Alarme de teste disparado neste aparelho ✓');return}snack(j.falhasTemporarias?'Falha temporária ao enviar alarme. Tente novamente.':'Nenhum aparelho ativo. Toque em Ativar push (app fechado).')}catch(e){sbe(e)}}
 async function pushOff(){if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative){try{await window.ENF_NATIVE.cancelNativeAlarms()}catch(_){}S('enf_push',0);snack('Alarmes nativos desativados');render();if(tab=='cfg')permSt();return}const c=JSON.parse(JSON.stringify(SB()));try{const r=await navigator.serviceWorker.ready,x=await r.pushManager.getSubscription();if(x){if(c.tok)await fetch(c.url+'/rest/v1/push_subscriptions?endpoint=eq.'+encodeURIComponent(x.endpoint),{method:'DELETE',headers:sbh(c,c.tok)});await x.unsubscribe()}}catch(e){}localStorage.removeItem('enf_push');render()}
 const _ss=sess;sess=async function(j,rec){await _ss(j,rec);if(!rec){if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative)pushOn(1);else if('Notification' in window&&Notification.permission=='granted')pushOn(1)}};
 const _sr=sair;sair=function(){const c=JSON.parse(JSON.stringify(SB()));try{if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative)window.ENF_NATIVE.cancelNativeAlarms()}catch(_){}try{navigator.serviceWorker.ready.then(r=>{if(r.active)r.active.postMessage({type:'CLEAR_ADM_WATCH'});return r.pushManager.getSubscription()}).then(x=>{if(x){if(c.tok)fetch(c.url+'/rest/v1/push_subscriptions?endpoint=eq.'+encodeURIComponent(x.endpoint),{method:'DELETE',headers:sbh(c,c.tok)});x.unsubscribe()}}).catch(()=>{})}catch(e){}localStorage.removeItem('enf_push');localStorage.removeItem('enf_adm_trial_schedule');_sr()};
@@ -16184,7 +16327,7 @@ else if(t=='sh'){cm();try{const fl=new File([await mkPdf(d)],slug(d.title)+'.pdf
 function mktV(){const M=L('enf_mkt',{saldo:0,itens:[]}),ls=L('enf_mktl',[]),tot=M.itens.reduce((q,x)=>q+x.p*x.q,0),op=window._ml;
 return `<h1>Mercado</h1><div class="k"><small>Saldo disponível</small><b class="cn" style="font-size:1.8rem">${R(M.saldo)}</b></div>
 <label>Recarregar saldo (R$)</label><div class="row"><input id="rv" type="number" step="0.01" inputmode="decimal"><button class="b" onclick="rec()">Recarregar</button></div>
-<h2 style="margin-top:18px">Adicionar produto</h2><div class="row" style="margin-bottom:10px"><button class="b ghost" onclick="aud()">Falar produto</button><button class="b ghost" onclick="scan()">Ler código de barras</button></div><div class="row"><input id="pn" placeholder="Produto"><input id="pp" type="number" step="0.01" placeholder="Preço"><input id="pq" type="number" value="1" min="1"></div><p></p><button class="b" onclick="prod()">Adicionar e dar baixa</button>
+<h2 style="margin-top:18px">Adicionar produto</h2><div class="row" style="margin-bottom:10px"><button class="b ghost" onclick="aud()">Falar produto</button></div><div class="row"><input id="pn" placeholder="Produto"><input id="pp" type="number" step="0.01" placeholder="Preço"><input id="pq" type="number" value="1" min="1"></div><p></p><button class="b" onclick="prod()">Adicionar e dar baixa</button>
 <h2 style="margin-top:18px">Lista atual (${M.itens.length})</h2>${M.itens.map((x,i)=>`<div class="c"><div><b>${esc(x.n)}</b><small>${x.q} × ${R(x.p)} = ${R(x.p*x.q)}</small></div><div class="ac"><button onclick="rmp(${i})">Remover e estornar</button></div></div>`).join('')||'<p class="mu">Nenhum produto ainda.</p>'}
 ${M.itens.length?`<p class="mu">Total gasto: ${R(tot)}</p><label>Nome da lista</label><input id="mln" placeholder="Ex.: Compras de novembro"><p></p><button class="b" onclick="sml()">Salvar lista e começar outra</button>`:''}
 <h2 style="margin-top:18px">Listas salvas (${ls.length})</h2>${ls.map((l,i)=>`<div class="c" style="cursor:pointer" onclick="window._ml=${op===i?-1:i};render()"><div><b>${esc(l.nome)}</b><small>${D(l.data)} · ${l.itens.length} item(ns) · ${R(l.total)}</small>${op===i?l.itens.map(x=>`<small>• ${esc(x.n)} — ${x.q} × ${R(x.p)}</small>`).join(''):''}</div><div class="ac" onclick="event.stopPropagation()"><button onclick="expo('mktl',${i})">Exportar</button><button onclick="dml(${i})">Excluir</button></div></div>`).join('')||'<p class="mu">Nenhuma lista salva ainda.</p>'}`}
@@ -17764,15 +17907,16 @@ function stkUp(){
   const hh=hdrClearTop();
   const baseTop=hh+10;
   if(pl)pl.style.setProperty('--stt',baseTop+'px');
-  // Fase 1: leituras geométricas em lote (evita layout thrashing durante rolagem)
   const writes=[];
   for(let k=0;k<allStk.length;k++){
     const c=allStk[k],inn=c.firstElementChild,nx=allStk[k+1];
     if(!inn)continue;
     if(!nx||c.classList.contains('stk-has-rows')){writes.push([inn,0]);continue}
-    const ch=Math.max(160,c.offsetHeight||1),nxTop=nx.getBoundingClientRect().top;
-    const q=Math.min(1,Math.max(0,1-(nxTop-(baseTop+14))/ch));
-    writes.push([inn,q,7,10,0.45,0.22,0.24]);
+    const cR=c.getBoundingClientRect(),nR=nx.getBoundingClientRect();
+    const ch=Math.max(120,cR.height||1),cMid=cR.top+ch*0.5;
+    const hq=Math.min(1,Math.max(0,(cMid-nR.top)/Math.max(1,ch*0.5)));
+    const sb=hq*hq*(3-2*hq);
+    writes.push([inn,sb,3,2.8,0.08]);
   }
   for(let s=0;s<rowStacks.length;s++){
     const rs=rowStacks[s].querySelectorAll('.prow-stk');
@@ -17780,19 +17924,19 @@ function stkUp(){
       const c=rs[k],nx=rs[k+1],inn=c.firstElementChild;
       if(!inn||inn.classList.contains('prow-new-bounce'))continue;
       if(!nx){writes.push([inn,0]);continue}
-      const ch=Math.max(120,c.offsetHeight||1),nxTop=nx.getBoundingClientRect().top;
-      const st=baseTop+12+Math.min(k,6)*10;
-      const q=Math.min(1,Math.max(0,1-(nxTop-(st+14))/ch));
-      writes.push([inn,q,6,8,0.4,0.2,0.22]);
+      const cR=c.getBoundingClientRect(),nR=nx.getBoundingClientRect();
+      const ch=Math.max(80,cR.height||1),cMid=cR.top+ch*0.5;
+      const hq=Math.min(1,Math.max(0,(cMid-nR.top)/Math.max(1,ch*0.5)));
+      const sb=hq*hq*(3-2*hq);
+      writes.push([inn,sb,2.5,2.4,0.07]);
     }
   }
-  // Fase 2: escritas GPU em lote (translate3d)
   for(let i=0;i<writes.length;i++){
-    const w=writes[i],inn=w[0],q=w[1];
-    if(q>0.006){
-      inn.style.transform=`translate3d(0,${(-w[2]*q).toFixed(2)}px,0) scale(${(1-.045*q).toFixed(4)})`;
-      inn.style.filter=`blur(${(w[3]*q).toFixed(1)}px) saturate(${(1+w[4]*q).toFixed(2)}) brightness(${(1-w[5]*q).toFixed(3)})`;
-      inn.style.opacity=String((1-w[6]*q).toFixed(3));
+    const w=writes[i],inn=w[0],sb=w[1];
+    if(sb>0.005){
+      inn.style.transform=`translate3d(0,${(-w[2]*sb).toFixed(2)}px,0) scale(${(1-.02*sb).toFixed(4)})`;
+      inn.style.filter=`blur(${(w[3]*sb).toFixed(2)}px) brightness(${(1-w[4]*sb).toFixed(3)})`;
+      inn.style.opacity='';
     }else if(inn.style.transform||inn.style.filter||inn.style.opacity){
       inn.style.transform='';inn.style.filter='';inn.style.opacity='';
     }
@@ -17853,6 +17997,53 @@ function userSt(p){
   if(p.status=='vencido')return'vencido';
   if(p.plan_expires_at&&dd(p.plan_expires_at)<0)return'vencido';
   return p.status||'ativo';
+}
+function isTrialExpiredReadOnly(){
+  if(typeof ld==='function'&&!ld())return false;
+  if(typeof isMaster==='function'&&isMaster())return false;
+  const p=typeof prof==='function'?prof():null;
+  if(!p||p.demo||p.role=='master')return false;
+  if(userSt(p)==='vencido')return true;
+  if(p.status==='teste'&&!p.plan_expires_at&&p.trial_started_at){
+    try{
+      const base=ymd(new Date(p.trial_started_at));
+      if(base&&dd(addDays(7,base))<0)return true;
+    }catch(_){}
+  }
+  return false;
+}
+function closeTrialExpiredPrompt(){
+  const el=$('#trial_lock_m');
+  if(el)el.remove();
+}
+function goPlansFromTrialPrompt(){
+  closeTrialExpiredPrompt();
+  if(typeof cm==='function')cm();
+  tab='plano';
+  if(typeof render==='function')render();
+  if(typeof scrollTopNow==='function')scrollTopNow();
+}
+function showTrialExpiredPrompt(){
+  if($('#trial_lock_m'))return;
+  const m=document.createElement('div');
+  m.className='m trial-lock-m';
+  m.id='trial_lock_m';
+  m.onclick=e=>{if(e.target===m)closeTrialExpiredPrompt()};
+  m.innerHTML=`<div class="trial-lock-box" role="dialog" aria-modal="true" aria-labelledby="trial_lock_ttl">
+    <div class="trial-lock-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+    <h3 id="trial_lock_ttl">Período de teste encerrado</h3>
+    <p>Assine um dos planos do ENFapp para salvar suas alterações e continuar registrando seus dados.</p>
+    <div class="trial-lock-acts">
+      <button type="button" class="b" data-d="1" onclick="goPlansFromTrialPrompt()">Ver planos disponíveis</button>
+      <button type="button" class="b ghost" data-d="1" onclick="closeTrialExpiredPrompt()">Continuar navegando</button>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+}
+function guardTrialWrite(){
+  if(!isTrialExpiredReadOnly())return false;
+  showTrialExpiredPrompt();
+  return true;
 }
 
 /* ----- Notificações do Usuário (In-App + Supabase) ----- */
@@ -19391,44 +19582,65 @@ function clearWhatsappReminders(){
     localStorage.removeItem('enf_wa_local_notif');
     localStorage.removeItem('enf_wa_rem_log');
     $('#wa_complete_modal')?.remove();
+    $('#wa_inapp_bar')?.remove();
     if(typeof syncShiftsToSw==='function')syncShiftsToSw();
   }catch(_){}
 }
 
+function showInAppWaReminderBanner(slot){
+  try{
+    if(!needsWhatsappRegistration())return;
+    if($('#wa_complete_modal')||$('#req_contact_modal'))return;
+    $('#wa_inapp_bar')?.remove();
+    const s=slot||WA_REM_SLOTS[0];
+    const el=document.createElement('div');
+    el.id='wa_inapp_bar';
+    el.className='wa-inapp-bar';
+    el.setAttribute('role','status');
+    el.setAttribute('aria-live','polite');
+    el.innerHTML=`<div class="wa-inapp-top"><b>${esc(s.title)}</b><button type="button" class="wa-inapp-x" onclick="$('#wa_inapp_bar')?.remove()" aria-label="Fechar aviso">✕</button></div><p>${esc(s.body)}</p><div class="wa-inapp-acts"><button type="button" class="b" onclick="$('#wa_inapp_bar')?.remove();openWhatsappCompleteModal()">📱 Cadastrar WhatsApp</button><button type="button" class="b ghost" onclick="$('#wa_inapp_bar')?.remove()">Depois</button></div>`;
+    document.body.appendChild(el);
+    clearTimeout(window._waInAppBarTmr);
+    window._waInAppBarTmr=setTimeout(()=>{try{$('#wa_inapp_bar')?.remove()}catch(_){}},18000);
+  }catch(_){}
+}
+
 const WA_REM_SLOTS=[
-  {idx:0,h:9,lbl:'manhã',title:'📱 Complete seu cadastro com seu WhatsApp',body:'Informe seu número de WhatsApp para completar seu cadastro no ENFapp, ativar suporte rápido e receber avisos importantes.'},
-  {idx:1,h:14,lbl:'tarde',title:'💬 Lembrete: cadastre seu WhatsApp no ENFapp',body:'Notamos que seu número de WhatsApp ainda não foi cadastrado. Toque abaixo para informar seu número e concluir seu perfil em segundos.'},
-  {idx:2,h:19,lbl:'noite',title:'🔔 Falta pouco! Informe seu WhatsApp',body:'Complete seu cadastro inserindo seu número de WhatsApp para manter sua conta segura e não perder avisos do aplicativo.'}
+  {idx:0,h:9,lbl:'manhã',title:'📱 Complete seu cadastro com seu WhatsApp',body:'Informe seu número de WhatsApp para completar seu cadastro no ENFapp, ativar suporte rápido e parar estes lembretes diários.'},
+  {idx:1,h:14,lbl:'tarde',title:'💬 Lembrete diário: cadastre seu WhatsApp',body:'Seu número de WhatsApp ainda não foi cadastrado. Toque abaixo para informar seu número em segundos e encerrar os avisos.'},
+  {idx:2,h:19,lbl:'noite',title:'🔔 Falta pouco! Informe seu WhatsApp',body:'Complete seu cadastro inserindo seu número de WhatsApp para manter sua conta protegida e parar de receber este lembrete diário.'}
 ];
 
 function checkWhatsappReminders(forceOnEntry){
   try{
     if(!needsWhatsappRegistration()){
-      if(L('enf_wa_local_notif',null))clearWhatsappReminders();
+      if(L('enf_wa_local_notif',null)||$('#wa_inapp_bar'))clearWhatsappReminders();
       return false;
     }
     const now=new Date();
     const todayStr=ymd(now);
     const hr=now.getHours();
-    let slot=null;
-    if(hr>=19)slot=WA_REM_SLOTS[2];
-    else if(hr>=14)slot=WA_REM_SLOTS[1];
-    else if(hr>=9)slot=WA_REM_SLOTS[0];
-    else if(forceOnEntry)slot=WA_REM_SLOTS[0];
 
     const log=L('enf_wa_rem_log',{});
-    // Limpa registros de dias anteriores para manter leve
+    // Limpa registros de dias anteriores para que o lembrete volte automaticamente todo novo dia
     let cleaned=false;
     Object.keys(log).forEach(k=>{if(!k.startsWith(todayStr+'|')){delete log[k];cleaned=true}});
     if(cleaned)S('enf_wa_rem_log',log);
 
+    // Se o aviso salvo no sino for de um dia anterior, renova automaticamente para o dia de hoje como não lido
+    const prevNtf=L('enf_wa_local_notif',null);
+    if(!prevNtf||!String(prevNtf.id||'').startsWith('wa_rem_'+todayStr)){
+      const def=WA_REM_SLOTS[0];
+      S('enf_wa_local_notif',{id:'wa_rem_'+todayStr+'_init',kind:'completar_whatsapp',title:def.title,body:def.body,created_at:now.toISOString(),read_at:null});
+    }
+
     const todayCount=Object.keys(log).filter(k=>k.startsWith(todayStr+'|')).length;
+    let slot=null;
+    if(hr>=19)slot=WA_REM_SLOTS[2];
+    else if(hr>=14)slot=WA_REM_SLOTS[1];
+    else if(hr>=9||todayCount===0||forceOnEntry)slot=WA_REM_SLOTS[0];
+
     if(!slot||todayCount>=3){
-      // Garante que o aviso exista no sino mesmo antes do próximo disparo
-      if(!L('enf_wa_local_notif',null)){
-        const def=WA_REM_SLOTS[0];
-        S('enf_wa_local_notif',{id:'wa_rem_'+todayStr+'_init',kind:'completar_whatsapp',title:def.title,body:def.body,created_at:now.toISOString(),read_at:null});
-      }
       return false;
     }
 
@@ -19446,6 +19658,7 @@ function checkWhatsappReminders(forceOnEntry){
       read_at:null
     };
     S('enf_wa_local_notif',notifObj);
+    showInAppWaReminderBanner(slot);
     fireSystemNotification(slot.title,slot.body,'enfapp-wa-'+todayStr+'-'+slot.idx,'/?complete_wa=1');
     if(typeof syncShiftsToSw==='function')syncShiftsToSw();
     render();
@@ -20131,19 +20344,26 @@ function admV(){
 }
 
 async function admLoadUsers(){
-  const c=SB(),meta=L('enf_adm_meta',{}),localExtras=L('enf_adm_users',[]);
+  const c=SB(),meta=L('enf_adm_meta',{}),localExtras=L('enf_adm_users',[]),avMap=L('enf_avm',{});
   let remote=[];
   if(c.tok){
     try{
-      let q=await sbq('/rest/v1/profiles?select=id,nome,email,whatsapp,plan,role,status,plan_expires_at,trial_started_at,admin_notes,created_at&order=created_at.desc');
+      let q=await sbq('/rest/v1/profiles?select=id,nome,email,whatsapp,avatar,plan,role,status,plan_expires_at,trial_started_at,admin_notes,created_at&order=created_at.desc');
+      if(!q.ok)q=await sbq('/rest/v1/profiles?select=id,nome,email,whatsapp,avatar,plan,role,status,plan_expires_at,admin_notes,created_at&order=created_at.desc');
+      if(!q.ok)q=await sbq('/rest/v1/profiles?select=id,nome,email,whatsapp,plan,role,status,plan_expires_at,trial_started_at,admin_notes,created_at&order=created_at.desc');
       if(!q.ok)q=await sbq('/rest/v1/profiles?select=id,nome,email,whatsapp,plan,role,status,plan_expires_at,admin_notes,created_at&order=created_at.desc');
       if(!q.ok){window._sqlWarn=1;q=await sbq('/rest/v1/profiles?select=id,nome,email,plan,role,created_at&order=created_at.desc')}
       if(q.ok)remote=await q.json();
     }catch(e){}
   }
   const byId={};
-  remote.forEach(u=>{const ov=meta[u.id]||{};byId[u.id]={...u,...ov,status:u.status||ov.status||'ativo',whatsapp:u.whatsapp||ov.whatsapp||'',plan_expires_at:u.plan_expires_at||ov.plan_expires_at||'',admin_notes:u.admin_notes||ov.admin_notes||''}});
-  localExtras.forEach(u=>{if(!byId[u.id])byId[u.id]={...u,...(meta[u.id]||{})}});
+  remote.forEach(u=>{
+    const ov=meta[u.id]||{};
+    const emKey=String(u.email||'').trim().toLowerCase();
+    const av=u.avatar||ov.avatar||(emKey&&avMap[emKey])||'';
+    byId[u.id]={...u,...ov,avatar:av,status:u.status||ov.status||'ativo',whatsapp:u.whatsapp||ov.whatsapp||'',plan_expires_at:u.plan_expires_at||ov.plan_expires_at||'',admin_notes:u.admin_notes||ov.admin_notes||''};
+  });
+  localExtras.forEach(u=>{if(!byId[u.id]){const emKey=String(u.email||'').trim().toLowerCase();byId[u.id]={...u,...(meta[u.id]||{}),avatar:u.avatar||(emKey&&avMap[emKey])||''}}});
   window._admUsers=Object.values(byId);
   if(isMaster()&&typeof syncAdmClosedAppWatch==='function')syncAdmClosedAppWatch(window._admUsers);
   return window._admUsers;
@@ -20364,8 +20584,14 @@ function renderAdmUsers(w){
     const st=userSt(u),isM=u.role=='master',plName=isM?'Master':(cfg.plans[u.plan]?.n||PL[u.plan]?.n||'Básico');
     const expStr=u.plan_expires_at?('Vence em '+D(u.plan_expires_at)+(dd(u.plan_expires_at)<0?' (atrasado)':'')):'Sem vencimento';
     const isFoc=(focUid&&String(u.id)===focUid)||(focEmail&&String(u.email||'').toLowerCase()===focEmail);
+    const avSrc=admSafeAvatar(u.avatar);
+    const ini=admUserInitials(u.nome,u.email);
+    const missingWa=!isM&&!isValidBrPhone(u.whatsapp||'');
     return `<div class="ucard ${isFoc?'ucard-focus':''}" data-uid="${esc(u.id)}">
       <div class="ucard-top">
+        <div class="ucard-av ${avSrc?'has-img':''}" ${avSrc?`onclick="admPreviewAvatar('${esc(u.id)}')" title="Ver foto ampliada"`:''}>
+          ${avSrc?`<img src="${esc(avSrc)}" alt="${esc(u.nome||'Foto do usuário')}" loading="lazy" decoding="async" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex'"><span class="ucard-av-init" style="display:none">${esc(ini)}</span>`:`<span class="ucard-av-init">${esc(ini)}</span>`}
+        </div>
         <div class="ucard-info">
           <b>${esc(u.nome||'Sem nome')}${isFoc?` <span class="ncard-pill" style="margin-left:6px;background:color-mix(in srgb,var(--pr) 22%,transparent);color:var(--pr)">${esc(window._admFocusTag||'Novo cadastro')}</span>`:''}</b>
           <small>${esc(u.email||'—')}${u.whatsapp?' · 📱 '+esc(u.whatsapp):''}</small>
@@ -20373,6 +20599,7 @@ function renderAdmUsers(w){
           <div class="ucard-badges">
             <span class="st-badge st-${isM?'master':st}"><i></i>${stLabel(isM?'master':st)}</span>
             <span class="ncard-pill">${esc(plName)}</span>
+            ${missingWa?'<span class="ucard-wa-miss">Sem WhatsApp</span>':''}
           </div>
         </div>
       </div>
@@ -20392,6 +20619,38 @@ function renderAdmUsers(w){
       setTimeout(()=>{window._admFocusUid='';window._admFocusEmail=''},6500);
     },120);
   }
+}
+
+function admSafeAvatar(v){
+  const s=String(v||'').trim();
+  if(!s)return '';
+  if(/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s)||/^https?:\/\//i.test(s))return s;
+  return '';
+}
+function admUserInitials(name,email){
+  const clean=String(name||'').trim();
+  if(clean){
+    const parts=clean.split(/\s+/).filter(Boolean);
+    if(parts.length>=2)return (parts[0][0]+parts[parts.length-1][0]).toUpperCase();
+    return clean.slice(0,2).toUpperCase();
+  }
+  const em=String(email||'').trim();
+  return em?em.slice(0,2).toUpperCase():'US';
+}
+function admPreviewAvatar(uid){
+  const u=(window._admUsers||[]).find(x=>String(x.id)===String(uid));
+  const src=u&&admSafeAvatar(u.avatar);
+  if(!src)return;
+  cm();
+  const m=document.createElement('div');m.className='m';m.id='mm';m.onclick=e=>{if(e.target===m)cm()};
+  m.innerHTML=`<div style="text-align:center">
+    <i class="grab"></i>
+    <img src="${esc(src)}" alt="${esc(u.nome||'Foto')}" style="width:220px;height:220px;max-width:72vw;max-height:72vw;object-fit:cover;border-radius:24px;border:2px solid var(--gb);box-shadow:0 14px 36px rgba(0,0,0,.28);margin:6px auto 12px;display:block">
+    <h2 style="margin:0 0 4px">${esc(u.nome||'Usuário')}</h2>
+    <p class="mu" style="margin:0 0 14px">${esc(u.email||'')}${u.whatsapp?' · 📱 '+esc(u.whatsapp):''}</p>
+    <button type="button" class="b ghost" onclick="cm()">Fechar</button>
+  </div>`;
+  document.body.appendChild(m);
 }
 
 function openAddClientModal(){
@@ -20641,6 +20900,10 @@ function renderAdmAvisos(w){
     </select>
     <label>Modelos prontos (1 toque)</label>
     <div class="adm-tpl" id="adm_tpl_bar">
+      <button type="button" data-tpl="fim_teste_todos" onclick="admFillTpl('fim_teste_todos')">⏳ Fim do teste (Todos os planos)</button>
+      <button type="button" data-tpl="fim_teste_basico" onclick="admFillTpl('fim_teste_basico')">🌱 Fim do teste · Básico</button>
+      <button type="button" data-tpl="fim_teste_profissional" onclick="admFillTpl('fim_teste_profissional')">⭐ Fim do teste · Profissional</button>
+      <button type="button" data-tpl="fim_teste_premium" onclick="admFillTpl('fim_teste_premium')">👑 Fim do teste · Premium</button>
       <button type="button" data-tpl="fatura" onclick="admFillTpl('fatura')">💳 Pagar fatura</button>
       <button type="button" data-tpl="vencimento" onclick="admFillTpl('vencimento')">⏰ Lembrete vencimento</button>
       <button type="button" data-tpl="plano" onclick="admFillTpl('plano')">🚀 Mudança de plano</button>
@@ -20706,12 +20969,45 @@ function admResendNotif(idx,ch){
 function admFillTpl(type){
   const to=$('#an_to')?.value||'all',u=(window._admUsers||[]).find(x=>String(x.id)==String(to));
   const plKey=(u&&u.plan)||'profissional',cfg=getPCfg(),pl=cfg.plans[plKey]||cfg.plans.profissional,nm=u?(u.nome||'').split(' ')[0]:'profissional';
+  const pB=cfg.plans.basico||DP_CFG.plans.basico,pP=cfg.plans.profissional||DP_CFG.plans.profissional,pM=cfg.plans.premium||DP_CFG.plans.premium;
   const pixTxt=cfg.billing.pix?`\n\n💠 Chave Pix: ${cfg.billing.pix}${cfg.billing.adminName?' ('+cfg.billing.adminName+')':''}`:'';
-  const cardUrl=getPlanCardLink(plKey,'mensal'),cardTxt=cardUrl?`\n💳 Cartão (${getPlanInstallments(plKey)}): ${cardUrl}`:'';
-  const payTxt=pixTxt+cardTxt;
+  const mkPay=(k)=>{
+    const cu=getPlanCardLink(k,'mensal');
+    return pixTxt+(cu?`\n💳 Cartão (${getPlanInstallments(k)}): ${cu}`:'');
+  };
+  const payTxt=mkPay(plKey);
   const exp=(u&&u.plan_expires_at)||addDays(3);
+  const expEnd=(u&&u.plan_expires_at)||ymd(new Date());
   const trialDays=pl.trial||7;
   const tpls={
+    fim_teste_todos:{
+      k:'vencimento',
+      t:`⏳ Seu período de teste terminou! Escolha seu plano no ENFapp 🩺💚`,
+      v:'',
+      d:expEnd,
+      b:`Olá, ${nm}! 👩‍⚕️💚\n\nSeu período de teste gratuito no *ENFapp* chegou ao fim — e todos os seus plantões, homecares, medicamentos e registros continuam salvos com segurança na nuvem!\n\nEscolha agora o plano ideal para a sua rotina de enfermagem e continue sem interrupções:\n\n🌱 *Plano ${pB.n}* — ${R(pB.price)}/mês${pB.annual?` (ou ${R(pB.annual)}/ano)`:''}\n• Controle de plantões, homecares, documentos, valores a receber e despesas.\n\n⭐ *Plano ${pP.n}* (Mais escolhido) — ${R(pP.price)}/mês${pP.annual?` (ou ${R(pP.annual)}/ano)`:''}\n• Tudo do Básico + relatórios em PDF, controle financeiro completo, fichas de produtividade e lista de mercado.\n\n👑 *Plano ${pM.n}* (Completo e ilimitado) — ${R(pM.price)}/mês${pM.annual?` (ou ${R(pM.annual)}/ano)`:''}\n• Acesso 100% liberado e ilimitado: alarmes inteligentes de medicamentos em tempo real, evoluções de enfermagem, relatórios/fichas ilimitados e Minha Bio profissional.${pixTxt}\n\n📲 *Como assinar agora:* abra o ENFapp, toque na aba *Planos*, escolha o seu e libere o acesso na hora! Qualquer dúvida, responda por aqui. Bom plantão! 🏥✨`
+    },
+    fim_teste_basico:{
+      k:'vencimento',
+      t:`🌱 Seu teste acabou! Continue no ENFapp com o Plano ${pB.n} (${R(pB.price)}/mês)`,
+      v:pB.price,
+      d:expEnd,
+      b:`Olá, ${nm}! 👩‍⚕️💚\n\nSeu período de teste gratuito no *ENFapp* terminou! Para não perder o ritmo dos seus plantões nem deixar sua escala desorganizada, assine agora o *Plano ${pB.n}*:\n\n✅ Controle completo de plantões e valores a receber\n✅ Gestão de homecares e pacientes\n✅ Documentos e despesas sempre à mão\n✅ Seus dados já cadastrados continuam salvos na nuvem\n\n💰 Investimento: apenas *${R(pB.price)}/mês*${pB.annual?` (ou ${R(pB.annual)} no plano anual)`:''}${mkPay('basico')}\n\n⚡ Acesse a aba *Planos* dentro do ENFapp para ativar agora mesmo ou envie o comprovante por aqui para liberação imediata! 🏥✨`
+    },
+    fim_teste_profissional:{
+      k:'vencimento',
+      t:`⭐ Seu teste terminou! Ative o Plano ${pP.n} e organize 100% da sua rotina`,
+      v:pP.price,
+      d:expEnd,
+      b:`Olá, ${nm}! 🩺✨\n\nSeu período de teste gratuito no *ENFapp* foi encerrado — agora é a hora de garantir o *Plano ${pP.n}*, o favorito dos profissionais de enfermagem!\n\nCom ele você continua com tudo liberado:\n✅ Plantões, homecares, documentos e controle financeiro completo\n✅ Relatórios de enfermagem prontos em PDF\n✅ Fichas de produtividade e controle de mercado\n✅ Tudo salvo com segurança na nuvem sem perder nenhum dado do teste\n\n💰 Valor: *${R(pP.price)}/mês*${pP.annual?` (ou ${R(pP.annual)} no plano anual)`:''}${mkPay('profissional')}\n\n📲 Toque na aba *Planos* no ENFapp para assinar em segundos e manter sua rotina ativa sem pausas! 💚🏥`
+    },
+    fim_teste_premium:{
+      k:'vencimento',
+      t:`👑 Seu teste terminou! Assine o Plano ${pM.n} e tenha o ENFapp 100% ilimitado`,
+      v:pM.price,
+      d:expEnd,
+      b:`Olá, ${nm}! 👑🩺\n\nSeu período de teste gratuito no *ENFapp* acabou! Continue com a experiência completa e sem limites assinando o *Plano ${pM.n}*:\n\n🚀 *Tudo liberado sem restrições:*\n💊 Alarmes de medicamentos em tempo real (inclusive com o app fechado)\n📝 Evoluções de enfermagem e relatórios em PDF ilimitados\n🗓️ Plantões, homecares, financeiro completo e fichas ilimitadas\n🌐 Minha Bio profissional para divulgar seu trabalho e atrair novos plantões\n\n💰 Valor: *${R(pM.price)}/mês*${pM.annual?` (ou ${R(pM.annual)} no plano anual com economia)`:''}${mkPay('premium')}\n\n⚡ Abra a aba *Planos* no ENFapp e ative o *${pM.n}* agora mesmo para continuar usando todos os recursos sem perder nenhum registro! 💚✨`
+    },
     fatura:{
       k:'fatura',
       t:`🩺 Fatura disponível · Plano ${pl.n} (ENFapp)`,
@@ -21664,7 +21960,7 @@ function openMedTrash(){
 medV=function(){
   const hj=dosesDe(new Date()),tm=hj.filter(d=>dst(d)=='tomado').length,nx=nextDose(),ms=meds(),allHist=mlog(),hist=allHist.slice(0,20),trCnt=medTrash().length,ntf=appNotificationsEnabled();
   if(!ntf&&typeof ensurePushAutoSyncIfPermitted==='function')ensurePushAutoSyncIfPermitted();
-  const medCards=ms.length?`<div class="med-stack" id="mstack">${ms.map((m,i)=>`<div class="med-stk" style="--pi:${Math.min(i,6)};z-index:${i+2}"><div class="med-card" onclick="medForm(${i})"><div><b>${esc(m.nome)}</b><small>${esc([m.dose,m.forma].filter(Boolean).join(' · '))}</small>${m.pac?`<small>👤 ${esc(m.pac)}${m.hc?' · '+esc(m.hc):''}</small>`:''}<small>${(m.times||[]).join(' · ')} · ${m.dias&&m.dias.length?m.dias.map(j=>DW[j]).join(' '):'todos os dias'}</small><small>🔊 ${(SD[m.som]||SD[msd()]).n}${m.estoque!==''&&m.estoque!=null?' · estoque: '+m.estoque:''}${m.ativo===0?' · pausado':''}</small></div><div class="ac" onclick="event.stopPropagation()"><button onclick="mpz(${i})">${m.ativo===0?'Ativar':'Pausar'}</button><button type="button" class="med-del-btn" onclick="medDelAt(${i})" aria-label="Mover para lixeira" title="Mover para lixeira"><svg viewBox="0 0 24 24" aria-hidden="true">${BP.trash}</svg></button></div></div></div>`).join('')}</div>`:'<p class="mu">Nenhum medicamento cadastrado.</p>';
+  const medCards=ms.length?`<div class="med-stack" id="mstack">${ms.map((m,i)=>`<div class="med-stk" style="--pi:${Math.min(i,6)};z-index:${i+2}"><div class="med-card" onclick="medForm(${i})"><div><b>${esc(m.nome)}</b><small>${esc([m.dose,m.forma].filter(Boolean).join(' · '))}</small>${m.pac?`<small>👤 ${esc(m.pac)}${m.hc?' · '+esc(m.hc):''}</small>`:''}<small>${(m.times||[]).join(' · ')} · ${m.dias&&m.dias.length?m.dias.map(j=>DW[j]).join(' '):'todos os dias'}</small><small>🔊 ${(SD[m.som]||SD[msd()]).n}${m.estoque!==''&&m.estoque!=null?' · estoque: '+m.estoque:''}${m.ativo===0?' · pausado':''}</small></div><div class="ac" onclick="event.stopPropagation()"><button onclick="mpz(${i})">${m.ativo===0?'Ativar':'Pausar'}</button><button type="button" class="med-del-btn" data-d="1" onclick="medDelAt(${i})" aria-label="Excluir medicamento" title="Mover para lixeira">Excluir</button></div></div></div>`).join('')}</div>`:'<p class="mu">Nenhum medicamento cadastrado.</p>';
   const regHeader=`<div class="med-tools-row"><h2>Últimos registros${allHist.length?' ('+allHist.length+')':''}</h2><div class="med-tools-acts">${allHist.length?`<button type="button" class="med-mini-btn danger" onclick="medLogClearAll()"><svg viewBox="0 0 24 24" aria-hidden="true">${BP.trash}</svg><span>Limpar lista</span></button>`:''}<button type="button" class="med-mini-btn trash" onclick="openMedTrash()"><svg viewBox="0 0 24 24" aria-hidden="true">${BP.trash}</svg><span>Lixeira${trCnt?' ('+trCnt+')':''}</span></button></div></div>`;
   const regCards=regHeader+(hist.length?`<div class="reg-stack" id="rstack">${hist.map((l,i)=>`<div class="reg-stk" style="--pi:${Math.min(i,6)};z-index:${i+2}"><div class="reg-card st-${esc(l.status)}-c"><div><b>${esc(l.nome)}</b><small>${D(l.date)} às ${l.time}${l.pac?' · '+esc(l.pac):''}</small></div><div class="reg-card-r"><span class="st-${esc(l.status)}">${STL[l.status]||l.status}</span><button type="button" class="reg-del-btn" onclick="medLogDel('${esc(l.key)}',${Number(l.at||0)})" aria-label="Excluir registro" title="Mover para lixeira"><svg viewBox="0 0 24 24" aria-hidden="true">${BP.trash}</svg></button></div></div></div>`).join('')}</div>`:'<p class="mu">Nenhum registro de medicamento tomado ainda.</p>');
   return `<h1>Administração de medicamentos</h1><div class="hero-pro hero-med"><span class="hero-med-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${IC.med}</svg></span><div class="hero-pro-tx"><span class="hgreet">Próxima dose</span>${nx?`<h1>${esc(nx.m.nome)}${nx.m.dose?' · '+esc(nx.m.dose):''}</h1><div class="pills"><span class="pill">${nx.ds==ymd(new Date())?'hoje':D(nx.ds)} às ${nx.t}</span><span class="pill" id="cd">${cdt()}</span></div>`:'<h1>Nenhuma dose programada</h1>'}</div></div>
@@ -22325,9 +22621,22 @@ function syncDynamicAccentVars(){
     }
     const onBtn=pickBestOnColor(prBtn,'#071612','#ffffff');
     const heroOn=pickBestOnColor(acc,'#071612','#ffffff');
+    // Padrão de botões: Claro = fundo verde rico + texto verde neon | Escuro = botão verde neon + texto verde escuro
+    const btnLtTop=s<16?hslToHex(h,s,26):hslToHex(h,Math.min(88,Math.max(58,s)),27);
+    const btnLtBot=s<16?hslToHex(h,s,19):hslToHex(h,Math.min(90,Math.max(62,s)),20);
+    const btnLtTx=s<16?'#ffffff':solveContrastHex(h,100,Math.max(60,Math.min(66,lRaw)),btnLtTop,4.8,+1);
+    const btnDkTop=s<16?hslToHex(h,s,84):solveContrastHex(h,Math.min(100,Math.max(88,s)),Math.max(60,lRaw),'#0d1511',8.5,+1);
+    const btnDkBot=s<16?hslToHex(h,s,74):hslToHex(h,Math.min(96,Math.max(82,s)),Math.max(50,hexToHsl(btnDkTop)[2]-7));
+    const btnDkTx=s<16?'#0d1511':solveContrastHex(h,Math.min(88,Math.max(60,s)),15,btnDkBot,7.2,-1);
     const st=document.documentElement.style;
     st.setProperty('--pr',prBtn);
     st.setProperty('--on',onBtn);
+    st.setProperty('--btn-lt-top',btnLtTop);
+    st.setProperty('--btn-lt-bot',btnLtBot);
+    st.setProperty('--btn-lt-tx',btnLtTx);
+    st.setProperty('--btn-dk-top',btnDkTop);
+    st.setProperty('--btn-dk-bot',btnDkBot);
+    st.setProperty('--btn-dk-tx',btnDkTx);
     st.setProperty('--pr-deep',deep);
     st.setProperty('--pr-mid',mid);
     st.setProperty('--pr-hi',hi);
@@ -23328,18 +23637,19 @@ function wkCalendarGroups(){
 function wkPickStkUp(sc){
   if(!sc)return;
   const rs=[...sc.querySelectorAll('.wk-pick-stk')];
-  const scTop=sc.getBoundingClientRect().top;
   rs.forEach((c,k)=>{
     const inn=c.firstElementChild;
     if(!inn)return;
     const nx=rs[k+1];
     if(!nx){inn.style.transform='';inn.style.filter='';inn.style.opacity='';return}
-    const st=scTop+(parseFloat(getComputedStyle(c).top)||0);
-    const ch=Math.max(68,c.getBoundingClientRect().height||1);
-    const q=Math.min(1,Math.max(0,1-(nx.getBoundingClientRect().top-(st+10))/ch));
-    inn.style.transform=q>0.01?`scale(${(1-.055*q).toFixed(4)}) translateY(${(-5*q).toFixed(2)}px)`:'';
-    inn.style.filter=q>0.01?`blur(${(3.5*q).toFixed(2)}px) brightness(${(1-.10*q).toFixed(3)})`:'';
-    inn.style.opacity=q>0.01?String((1-.26*q).toFixed(3)):'';
+    const cR=c.getBoundingClientRect(),nR=nx.getBoundingClientRect();
+    const ch=Math.max(60,cR.height||1),cMid=cR.top+ch*0.5;
+    // Desfoque inteligente e sutil: só inicia após o container da frente passar da metade do container de trás
+    const hq=Math.min(1,Math.max(0,(cMid-nR.top)/Math.max(1,ch*0.5)));
+    const sb=hq*hq*(3-2*hq);
+    inn.style.transform=sb>0.005?`scale(${(1-.022*sb).toFixed(4)}) translateY(${(-2.5*sb).toFixed(2)}px)`:'';
+    inn.style.filter=sb>0.005?`blur(${(2.2*sb).toFixed(2)}px) brightness(${(1-.06*sb).toFixed(3)})`:'';
+    inn.style.opacity='';
   });
 }
 function wkRenderPickList(dateStr,query){
@@ -23542,6 +23852,27 @@ function hslToHex(h,s,l){
   return '#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('');
 }
 let _cfgAccRaf=0,_cfgAccPend=null;
+function getCfgDraft(){
+  if(!window._cfgDraft){
+    const saved=L('enf_cfg',DC);
+    window._cfgDraft={acc:String(saved.acc||'#adff2f').toLowerCase(),mode:saved.mode||'auto',tint:saved.tint?1:0};
+  }
+  return window._cfgDraft;
+}
+function cfgUpdateDraftHint(){
+  const saved=L('enf_cfg',DC),dr=getCfgDraft();
+  const dirty=(String(saved.acc||'#adff2f').toLowerCase()!==String(dr.acc||'#adff2f').toLowerCase())
+    ||(String(saved.mode||'auto')!==String(dr.mode||'auto'))
+    ||(Boolean(saved.tint)!==Boolean(dr.tint));
+  const hint=$('#cfg_draft_hint');
+  if(hint)hint.classList.toggle('show',dirty);
+  const bar=$('#cfg_save_bar');
+  if(bar){
+    bar.classList.toggle('has-pending',dirty);
+    const sub=bar.querySelector('.cfg-save-txt small');
+    if(sub)sub.textContent=dirty?'Alterações de aparência pendentes — toque em Salvar configurações para aplicar':(isMaster()?'Salva seus dados do perfil, aparência e personalização do tema':'Salva suas preferências de aparência, tema e notificações');
+  }
+}
 function cfgApplyAccLive(hex,fromMix){
   const clean=/^#[0-9a-fA-F]{6}$/.test(hex)?hex.toLowerCase():'#adff2f';
   _cfgAccPend={clean,fromMix};
@@ -23549,8 +23880,8 @@ function cfgApplyAccLive(hex,fromMix){
   _cfgAccRaf=requestAnimationFrame(()=>{
     _cfgAccRaf=0;
     const p=_cfgAccPend;if(!p)return;
-    const c=L('enf_cfg',DC);c.acc=p.clean;S('enf_cfg',c);
-    syncDynamicAccentVars();
+    // Atualiza apenas o rascunho local — as cores do app só mudam ao salvar configurações
+    const dr=getCfgDraft();dr.acc=p.clean;
     const dot=$('#clr_dot'),hin=$('#clr_hex');
     if(dot)dot.style.background=p.clean;
     if(hin&&document.activeElement!==hin)hin.value=p.clean.toUpperCase();
@@ -23566,6 +23897,7 @@ function cfgApplyAccLive(hex,fromMix){
     if(ssEl)ssEl.style.background=`linear-gradient(90deg,hsl(${h},10%,${l}%),hsl(${h},100%,${l}%))`;
     if(slEl)slEl.style.background=`linear-gradient(90deg,hsl(${h},${s}%,22%),hsl(${h},${s}%,52%),hsl(${h},${s}%,78%))`;
     document.querySelectorAll('.clr-sw').forEach(el=>el.classList.toggle('on',(el.dataset.hx||'').toLowerCase()===p.clean));
+    cfgUpdateDraftHint();
   });
 }
 function cfgMixInput(){
@@ -23578,11 +23910,13 @@ function cfgHexInput(val){
   if(/^#[0-9a-fA-F]{6}$/.test(m))cfgApplyAccLive(m,false);
 }
 function cfgModeSet(m){
-  const c=L('enf_cfg',DC);c.mode=m;S('enf_cfg',c);tm();
+  const dr=getCfgDraft();dr.mode=m;
   document.querySelectorAll('#cfg_mode_seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  cfgUpdateDraftHint();
 }
 function cfgTintSet(on){
-  const c=L('enf_cfg',DC);c.tint=on?1:0;S('enf_cfg',c);tm();
+  const dr=getCfgDraft();dr.tint=on?1:0;
+  cfgUpdateDraftHint();
 }
 async function saveAllCfg(){
   const n=($('#cfg_n')?.value||'').trim();
@@ -23598,23 +23932,33 @@ async function saveAllCfg(){
   if($('#cfg_wa'))p.whatsapp=wa;
   S('enf_prof',p);
   const c=L('enf_cfg',DC);
+  if(window._cfgDraft){
+    c.acc=window._cfgDraft.acc||c.acc||'#adff2f';
+    c.mode=window._cfgDraft.mode||c.mode||'auto';
+    c.tint=window._cfgDraft.tint?1:0;
+    window._cfgDraft=null;
+  }
   S('enf_cfg',c);tm();
   const sb=SB();
   if(sb.tok){
     const patch={};
     if($('#cfg_n'))patch.nome=n;
     if($('#cfg_wa'))patch.whatsapp=wa;
-    sbq('/rest/v1/profiles?id=eq.'+sb.uid,{method:'PATCH',h:{Prefer:'return=minimal'},body:JSON.stringify(patch)}).catch(()=>{});
+    if(Object.keys(patch).length)sbq('/rest/v1/profiles?id=eq.'+sb.uid,{method:'PATCH',h:{Prefer:'return=minimal'},body:JSON.stringify(patch)}).catch(()=>{});
+    if(typeof sbup==='function')sbup(1).catch(()=>{});
   }
   if($('#cfg_wa')&&isValidBrPhone(wa)&&typeof clearWhatsappReminders==='function'){
     clearWhatsappReminders();
   }
   render();
-  snack('Configurações salvas com sucesso ✓');
+  snack('Configurações salvas e tema aplicado com sucesso ✓');
 }
 
 cfgV=function(){
-  const c=L('enf_cfg',DC),u=L('enf_user',{}),p=prof(),master=isMaster(),sb=SB();
+  const savedCfg=L('enf_cfg',DC);
+  const dr=getCfgDraft();
+  const c={...savedCfg,acc:dr.acc,mode:dr.mode,tint:dr.tint};
+  const u=L('enf_user',{}),p=prof(),master=isMaster(),sb=SB();
   const plName=master?'Master (acesso total)':(getPCfg().plans[p.plan]?.n||PL[p.plan]?.n||'Básico');
   const st=userSt(p);
   const [ch,cs,cl]=hexToHsl(c.acc||'#adff2f');
@@ -23682,6 +24026,7 @@ cfgV=function(){
         <span>Tingir o fundo com a cor do tema</span>
         <label class="ios-sw"><input type="checkbox" ${c.tint?'checked':''} onchange="cfgTintSet(this.checked)"><i></i></label>
       </div>
+      <div id="cfg_draft_hint" class="cfg-draft-hint">✨ Pré-seleção salva em rascunho — toque em Salvar configurações para aplicar as novas cores</div>
     </div>
   </section>`);
 
@@ -23838,15 +24183,68 @@ cfgV=function(){
   <div class="cfg-stack" id="cfg_stack">
     ${cards.map((html,i)=>`<div class="cfg-stk" style="--pi:${Math.min(i,5)};z-index:${i+2}">${html}</div>`).join('')}
   </div>
-  <div class="cfg-save-bar">
-    <div>
-      <b>Confirmar alterações</b>
-      <small>${master?'Salva seus dados do perfil, aparência e personalização do tema':'Salva suas preferências de aparência, tema e notificações'}</small>
+  <div class="cfg-save-bar" id="cfg_save_bar">
+    <div class="cfg-save-left">
+      <span class="cfg-save-grip" id="cfg_save_grip" title="Arraste para mover verticalmente (duplo clique restaura)" aria-label="Mover barra verticalmente"><i></i><i></i><i></i></span>
+      <div class="cfg-save-txt">
+        <b>Confirmar alterações</b>
+        <small>${master?'Salva seus dados do perfil, aparência e personalização do tema':'Salva suas preferências de aparência, tema e notificações'}</small>
+      </div>
     </div>
     <button type="button" class="b" data-d="1" onclick="saveAllCfg()">✓ Salvar configurações</button>
   </div>
   ${trustBarHtml(false)}`;
 };
+
+function initCfgSaveBarDrag(){
+  const bar=$('#cfg_save_bar');
+  if(!bar||bar.dataset.dragBound==='1')return;
+  bar.dataset.dragBound='1';
+  const applyY=(y)=>{
+    const vh=window.innerHeight||720;
+    const hh=typeof hdrClearTop==='function'?hdrClearTop():64;
+    const isMb=document.body.classList.contains('mb');
+    const barBot=isMb?(document.body.classList.contains('bar-min')?20:92):16;
+    const h=bar.offsetHeight||72;
+    const minY=-(Math.max(0,vh-hh-h-barBot-16));
+    const clamped=Math.max(minY,Math.min(0,Number(y)||0));
+    window._cfgSaveBarY=clamped;
+    bar.style.transform=clamped?`translate3d(0,${Math.round(clamped)}px,0)`:'';
+  };
+  if(typeof window._cfgSaveBarY==='number'&&window._cfgSaveBarY!==0){
+    applyY(window._cfgSaveBarY);
+  }
+  let dragging=false,startY=0,baseY=0,pid=null;
+  const onDown=(e)=>{
+    if(e.target.closest('button,input,select,textarea,a,label'))return;
+    dragging=true;
+    pid=e.pointerId;
+    startY=e.clientY;
+    baseY=Number(window._cfgSaveBarY)||0;
+    bar.classList.add('dragging');
+    try{bar.setPointerCapture(pid)}catch(_){}
+    e.preventDefault();
+  };
+  const onMove=(e)=>{
+    if(!dragging)return;
+    applyY(baseY+(e.clientY-startY));
+  };
+  const onUp=()=>{
+    if(!dragging)return;
+    dragging=false;
+    bar.classList.remove('dragging');
+    if(pid!=null){try{bar.releasePointerCapture(pid)}catch(_){}pid=null}
+  };
+  bar.addEventListener('pointerdown',onDown);
+  bar.addEventListener('pointermove',onMove);
+  bar.addEventListener('pointerup',onUp);
+  bar.addEventListener('pointercancel',onUp);
+  const grip=$('#cfg_save_grip');
+  if(grip){
+    grip.addEventListener('dblclick',()=>{applyY(0);snack('Barra restaurada para a posição padrão')});
+  }
+  cfgUpdateDraftHint();
+}
 
 /* ===== Mercado Premium + Câmera Inteligente (Produto/Etiqueta) + Leitor QR Code & Código de Barras ===== */
 let _scStream=null,_scFacing='environment',_qrStream=null,_qrRaf=0,_qrFacing='environment',_qrBusy=false,_qrFound=false,_qrDetector=null;
@@ -23927,20 +24325,11 @@ mktV=function(){
       <div class="mkt-card">
         <h2>Adicionar produto</h2>
         <div class="mkt-tools">
-          <button type="button" class="mkt-tbtn smart" onclick="smartCam()">
-            <svg viewBox="0 0 24 24" aria-hidden="true">${IC_CAM}</svg>
-            <span>Câmera Inteligente</span>
-          </button>
           <button type="button" class="mkt-tbtn" onclick="aud()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
             <span>Falar produto</span>
           </button>
-          <button type="button" class="mkt-tbtn" onclick="scan()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/></svg>
-            <span>QR Code / Barras</span>
-          </button>
         </div>
-        ${mktPrevHtml(pv)}
         <div class="mkt-flds">
           <div><label>Produto</label><input id="pn" placeholder="Ex.: Arroz 5kg" oninput="mktUpdateSub()"></div>
           <div><label>Preço (R$)</label><input id="pp" type="number" step="0.01" inputmode="decimal" placeholder="0,00" oninput="mktUpdateSub()"></div>
@@ -23961,7 +24350,7 @@ mktV=function(){
           <span class="mkt-qty">${x.q}×</span>
           <div class="mkt-it-tx"><b>${esc(x.n)}</b><small>${R(x.p)} cada</small></div>
           <div class="mkt-it-tot"><b>${R(x.p*x.q)}</b><button type="button" onclick="rmp(${i})">Estornar</button></div>
-        </div>`).join(''):'<p class="mu" style="margin:6px 0">Use a Câmera Inteligente, QR Code, voz ou digite um produto para começar.</p>'}
+        </div>`).join(''):'<p class="mu" style="margin:6px 0">Use a voz ou digite um produto para começar.</p>'}
         ${M.itens.length?`<div style="padding-top:10px;border-top:1px solid var(--gb)"><label style="margin-top:0">Nome para salvar esta compra</label><div class="mkt-rec-row"><input id="mln" placeholder="Ex.: Compras da semana"><button type="button" class="b" onclick="sml()">Salvar lista</button></div></div>`:''}
       </div>
 
@@ -25705,7 +26094,8 @@ function applySmartStack(wrap,itemSel,opts={}){
   const hh=hdrClearTop();
   const isMb=document.body.classList.contains('mb');
   const barVisible=isMb&&!document.body.classList.contains('bar-min');
-  const bottomSafe=isMb?(barVisible?108:88):24;
+  const extraBot=Number(opts.extraBottom)||0;
+  const bottomSafe=(isMb?(barVisible?108:88):24)+extraBot;
   const vh=window.innerHeight||720;
   wrap.style.setProperty('--stt',(hh+10)+'px');
   const rs=[...wrap.querySelectorAll(itemSel)].filter(el=>el.parentElement===wrap||!opts.directOnly);
@@ -25716,7 +26106,7 @@ function applySmartStack(wrap,itemSel,opts={}){
     const baseTop=hh+10+Math.min(k,maxStepIdx)*step;
     const elH=c.offsetHeight||0;
     const availH=vh-baseTop-bottomSafe;
-    // Se o card for maior que a área visível, só fixa quando o rodapé inteiro dele ficar acima da barra inferior
+    // Se o card for maior que a área visível, só fixa quando o rodapé inteiro dele ficar acima da barra inferior (sem encobrir informações)
     if(!opts.skipTop&&!c.classList.contains('stk-has-rows')&&!c.classList.contains('doc-stk-wallet')){
       if(elH>availH+2){
         c.style.top=Math.round(vh-bottomSafe-elH)+'px';
@@ -25733,25 +26123,23 @@ function applySmartStack(wrap,itemSel,opts={}){
     // Enquanto o usuário ainda não rolou até o final deste container, mantém 100% nítido sem embaçar/encolher
     if(elH>availH+2&&cRect.bottom>vh-bottomSafe+22){
       inn.style.transform='';inn.style.filter='';inn.style.opacity='';
+      c.dataset.stkCover='0.00';
       return;
     }
-    const coverStart=Math.min(cRect.bottom,vh-bottomSafe);
-    const anchorTop=Math.max(baseTop,cRect.top);
-    const span=Math.min(280,Math.max(130,coverStart-anchorTop));
-    const q=Math.min(1,Math.max(0,(coverStart-nRect.top)/span));
-    if(q>0.01){
-      const eq=1-Math.pow(1-Math.min(1,q*1.15),2.1);
+    const cH=Math.max(1,cRect.height);
+    const cMid=cRect.top+cH*0.5;
+    const q=Math.min(1,Math.max(0,(cRect.bottom-nRect.top)/cH));
+    // Desfoque inteligente e sutil: só começa quando o container da frente passa da METADE do container de trás
+    const halfRaw=Math.min(1,Math.max(0,(cMid-nRect.top)/Math.max(1,cH*0.5)));
+    if(halfRaw>0.005){
+      const sb=halfRaw*halfRaw*(3-2*halfRaw);
       if(opts.calm){
-        inn.style.transform=`scale(${(1-.018*eq).toFixed(4)})`;
-        inn.style.filter=`blur(${(9.5*eq).toFixed(2)}px) brightness(${(1-.16*eq).toFixed(3)})`;
-        inn.style.opacity='';
-      }else if(opts.blurBack){
-        inn.style.transform=`scale(${(1-.032*eq).toFixed(4)}) translateY(${(-5*eq).toFixed(2)}px)`;
-        inn.style.filter=`blur(${(12*eq).toFixed(2)}px) saturate(${(1+.12*eq).toFixed(2)}) brightness(${(1-.18*eq).toFixed(3)})`;
+        inn.style.transform=`scale(${(1-.012*sb).toFixed(4)})`;
+        inn.style.filter=`blur(${(2.4*sb).toFixed(2)}px) brightness(${(1-.06*sb).toFixed(3)})`;
         inn.style.opacity='';
       }else{
-        inn.style.transform=`scale(${(1-.028*eq).toFixed(4)}) translateY(${(-4*eq).toFixed(2)}px)`;
-        inn.style.filter=`blur(${(10*eq).toFixed(2)}px) brightness(${(1-.16*eq).toFixed(3)})`;
+        inn.style.transform=`scale(${(1-.020*sb).toFixed(4)}) translateY(${(-3*sb).toFixed(2)}px)`;
+        inn.style.filter=`blur(${(2.8*sb).toFixed(2)}px) brightness(${(1-.08*sb).toFixed(3)})`;
         inn.style.opacity='';
       }
     }else{
@@ -25830,7 +26218,15 @@ stkUp=function(){
     applySmartStack(pl,'.stk',{directOnly:true,blurBack:true});
     document.querySelectorAll('.prow-stack').forEach(stEl=>applySmartStack(stEl,'.prow-stk',{step:12,blurBack:true}));
   }
-  applySmartStack($('#cfg_stack'),'.cfg-stk',{directOnly:true,blurBack:true});
+  const cfgStk=$('#cfg_stack');
+  if(cfgStk){
+    const sbEl=$('#cfg_save_bar');
+    const sbH=sbEl?(sbEl.offsetHeight+20):96;
+    applySmartStack(cfgStk,'.cfg-stk',{directOnly:true,blurBack:true,extraBottom:sbH});
+    if(typeof initCfgSaveBarDrag==='function')initCfgSaveBarDrag();
+  }else if(typeof tab!=='undefined'&&tab!=='cfg'&&window._cfgDraft){
+    window._cfgDraft=null;
+  }
   applySmartStack($('#pstack'),'.plan-stk',{directOnly:true,blurBack:true});
   checkPlanCenterAnim();
   applySmartStack($('#adm_plan_stack'),'.adm-stk',{directOnly:true,calm:true,blurBack:true});
@@ -30388,6 +30784,50 @@ window.addEventListener('keydown',e=>{
 
   if(typeof ld==='function'&&ld()){
     setTimeout(ensureHistoryGuard,120);
+  }
+})();
+
+/* ===== Modo Somente Leitura ao Término do Período de Teste (Bloqueia Salvamentos, Mantém Navegação Livre) ===== */
+(function initTrialExpiredSaveLock(){
+  const WRITE_FNS=[
+    'save','del','tg','sv','svModal','imp','stg',
+    'saveDocModal','saveCustomStamp','clearDocAsset',
+    'qpSave','saveQuickHc','raSave','raAll','fimOk','fimRec',
+    'plConfirmRec','plRec','plRecCommit','plAdd1','plMedTakeNow',
+    'savePlantoesArch','closePlantoesMonthNow','deletePlantoesArchMonth','deletePlantoesArchItem',
+    'mfSave','mfDel','mpz','mq','medDelAt','medLogDel','medLogClearAll',
+    'medTrashRestore','medTrashRestoreAll','medTrashRemoveOne','medTrashEmpty',
+    'rec','mktQuickRec','prod','rmp','sml','dml',
+    'saveBio','bioSetAcc',
+    'saveAllCfg','av','avSaveEdited','avDeletePhoto','rmav','saveTlOrder'
+  ];
+  WRITE_FNS.forEach(name=>{
+    const fn=window[name];
+    if(typeof fn!=='function'||fn._trialGuarded)return;
+    const wrapped=function(...args){
+      if(typeof guardTrialWrite==='function'&&guardTrialWrite())return;
+      return fn.apply(this,args);
+    };
+    wrapped._trialGuarded=true;
+    window[name]=wrapped;
+  });
+  if(typeof sbup==='function'&&!sbup._trialGuarded){
+    const _origSbup=sbup;
+    const guardedSbup=async function(...args){
+      if(typeof isTrialExpiredReadOnly==='function'&&isTrialExpiredReadOnly())return;
+      return _origSbup.apply(this,args);
+    };
+    guardedSbup._trialGuarded=true;
+    sbup=guardedSbup;
+  }
+  if(typeof sbupKeepalive==='function'&&!sbupKeepalive._trialGuarded){
+    const _origSbupKa=sbupKeepalive;
+    const guardedSbupKa=function(...args){
+      if(typeof isTrialExpiredReadOnly==='function'&&isTrialExpiredReadOnly())return;
+      return _origSbupKa.apply(this,args);
+    };
+    guardedSbupKa._trialGuarded=true;
+    sbupKeepalive=guardedSbupKa;
   }
 })();
 

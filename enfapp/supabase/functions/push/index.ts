@@ -914,6 +914,37 @@ Deno.serve(async (req) => {
     return J({ ok: true, enviadas: sent });
   }
 
+  if (act === "claim") {
+    const a = admin();
+    const body = await req.json().catch(() => ({}));
+    const endpoint = String(body.endpoint || "").trim();
+    const p256dh = String(body.p256dh || "").trim();
+    const authKey = String(body.auth || "").trim();
+    const tz = String(body.tz || "America/Sao_Paulo").trim() || "America/Sao_Paulo";
+    const platform = String(body.platform || "web").trim() || "web";
+    const ua = String(body.user_agent || "").slice(0, 240);
+    if (!endpoint || !p256dh || !authKey) {
+      return J({ error: "Assinatura push incompleta." }, 400);
+    }
+    const baseRow = { endpoint, user_id: user.id, p256dh, auth: authKey, tz };
+    let up = await a
+      .from("push_subscriptions")
+      .upsert(
+        { ...baseRow, platform, user_agent: ua, updated_at: new Date().toISOString() },
+        { onConflict: "endpoint" }
+      );
+    if (up.error) {
+      up = await a
+        .from("push_subscriptions")
+        .upsert({ ...baseRow, platform, user_agent: ua }, { onConflict: "endpoint" });
+    }
+    if (up.error) {
+      up = await a.from("push_subscriptions").upsert(baseRow, { onConflict: "endpoint" });
+    }
+    if (up.error) return J({ error: up.error.message }, 500);
+    return J({ ok: true });
+  }
+
   if (act === "notify") {
     const a = admin();
     const { data: prof } = await a

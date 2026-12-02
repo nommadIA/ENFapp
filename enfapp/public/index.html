@@ -9780,25 +9780,25 @@ body.dk .hpm-vp .hpm-badge{padding:3px 9px;font-size:.60rem;letter-spacing:.035e
   --app-sat:env(safe-area-inset-top,0px);
   --app-sab:env(safe-area-inset-bottom,0px);
   --cap-h:32px;
-  --cap-top:calc(var(--app-sat) + 8px);
+  --cap-top:calc(var(--app-sat) + 6px);
 }
 @media (display-mode:standalone),(display-mode:fullscreen){
   :root{
-    --app-sat:max(env(safe-area-inset-top,0px),38px);
-    --cap-top:calc(var(--app-sat) + 4px);
+    --app-sat:env(safe-area-inset-top,0px);
+    --cap-top:calc(var(--app-sat) + 6px);
   }
 }
-html.is-app-fs{
-  --app-sat:max(env(safe-area-inset-top,0px),38px);
+html.is-native-apk{
+  --app-sat:max(env(safe-area-inset-top,0px),28px);
   --cap-top:calc(var(--app-sat) + 4px);
 }
 
-/* Cabeçalho expandido sempre livre da barra de status / câmera em APK e PWA */
+/* Cabeçalho expandido colado ao topo real (sem faixa vazia extra no PWA/Web, seguro no APK nativo) */
 body.mb header{
   padding:calc(var(--app-sat) + 6px) 14px 8px!important;
-  min-height:calc(52px + var(--app-sat))!important;
+  min-height:calc(50px + var(--app-sat))!important;
 }
-html.is-app-fs body.mb header{
+html.is-native-apk body.mb header{
   padding-top:calc(var(--app-sat) + 6px)!important;
 }
 
@@ -14559,8 +14559,162 @@ h1,h2,h3{color:var(--tx)}
 :root[data-et="dark"] .dk-sch{
   color:rgba(241,247,245,.92)!important;
 }
+
+/* ==========================================================================
+   LIQUID GLASS CRISTALINO (REFRAÇÃO LÍQUIDA REAL #liquid-refraction)
+   Aplicado na Barra de Menu, Pesquisa, Cápsula do Logo e Barra Superior Desktop
+   ========================================================================== */
+.liquid-glass,
+body.mb .bar,
+.bar-orb,
+.dk-sch,
+.search-orb,
+.ss-sheet,
+.hd-cap,
+body.dk header{
+  overflow:hidden!important;
+  isolation:isolate!important;
+  background:linear-gradient(
+    180deg,
+    rgba(255,255,255,0.075) 0%,
+    rgba(8,18,13,0.16) 54%,
+    rgba(255,255,255,0.045) 100%
+  )!important;
+  -webkit-backdrop-filter:blur(2px) saturate(180%)!important;
+  backdrop-filter:blur(2px) saturate(180%)!important;
+  border:1px solid rgba(255,255,255,0.28)!important;
+  box-shadow:
+    0 16px 36px rgba(0,0,0,0.28),
+    inset 0 1px 0 rgba(255,255,255,0.54),
+    inset 0 -1px 0 rgba(255,255,255,0.18)!important;
+}
+html.lg-refract .liquid-glass,
+html.lg-refract body.mb .bar,
+html.lg-refract .bar-orb,
+html.lg-refract .dk-sch,
+html.lg-refract .search-orb,
+html.lg-refract .ss-sheet,
+html.lg-refract .hd-cap,
+html.lg-refract body.dk header{
+  -webkit-backdrop-filter:url(#liquid-refraction) blur(1.4px) saturate(185%) brightness(1.05)!important;
+  backdrop-filter:url(#liquid-refraction) blur(1.4px) saturate(185%) brightness(1.05)!important;
+}
+/* Brilho especular de 1px na borda do vidro */
+.liquid-glass::before,
+body.mb .bar::before,
+.bar-orb::before,
+.dk-sch::before,
+.search-orb::before,
+.ss-sheet::before,
+.hd-cap::before,
+body.dk header::before{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  border-radius:inherit!important;
+  padding:1px!important;
+  pointer-events:none!important;
+  z-index:0!important;
+  border:none!important;
+  box-shadow:none!important;
+  background:linear-gradient(
+    135deg,
+    rgba(255,255,255,0.58) 0%,
+    rgba(255,255,255,0.06) 36%,
+    rgba(255,255,255,0.02) 66%,
+    rgba(255,255,255,0.32) 100%
+  )!important;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)!important;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)!important;
+  -webkit-mask-composite:xor!important;
+  mask-composite:exclude!important;
+}
+/* Remove camada ::after duplicada para manter a refração líquida cristalina pura */
+.liquid-glass::after,
+body.mb .bar::after,
+.bar-orb::after,
+.dk-sch::after,
+.search-orb::after,
+.ss-sheet::after,
+.hd-cap::after,
+body.dk header::after{
+  display:none!important;
+  content:none!important;
+}
+.liquid-glass>*,
+body.mb .bar>button,
+.bar-orb>*,
+.dk-sch>*,
+.search-orb>*,
+.ss-sheet>*,
+.hd-cap>*,
+body.dk header>*{
+  position:relative;
+  z-index:2;
+}
+/* Modo Claro — Liquid Glass Cristalino */
+:root[data-theme="light"] .liquid-glass,
+:root[data-et="light"] .liquid-glass,
+:root[data-theme="light"] body.mb .bar,
+:root[data-et="light"] body.mb .bar,
+:root[data-theme="light"] .bar-orb,
+:root[data-et="light"] .bar-orb,
+:root[data-theme="light"] .dk-sch,
+:root[data-et="light"] .dk-sch,
+:root[data-theme="light"] .search-orb,
+:root[data-et="light"] .search-orb,
+:root[data-theme="light"] .ss-sheet,
+:root[data-et="light"] .ss-sheet,
+:root[data-theme="light"] .hd-cap,
+:root[data-et="light"] .hd-cap,
+:root[data-theme="light"] body.dk header,
+:root[data-et="light"] body.dk header{
+  color:#0f261c!important;
+  background:linear-gradient(
+    180deg,
+    rgba(255,255,255,0.26) 0%,
+    rgba(255,255,255,0.10) 54%,
+    rgba(255,255,255,0.18) 100%
+  )!important;
+  -webkit-backdrop-filter:blur(2px) saturate(180%)!important;
+  backdrop-filter:blur(2px) saturate(180%)!important;
+  border:1px solid rgba(255,255,255,0.72)!important;
+  box-shadow:
+    0 14px 30px rgba(10,26,32,0.12),
+    inset 0 1px 0 rgba(255,255,255,0.90),
+    inset 0 -1px 0 rgba(255,255,255,0.36)!important;
+}
+html.lg-refract:root[data-theme="light"] .liquid-glass,
+html.lg-refract:root[data-et="light"] .liquid-glass,
+html.lg-refract:root[data-theme="light"] body.mb .bar,
+html.lg-refract:root[data-et="light"] body.mb .bar,
+html.lg-refract:root[data-theme="light"] .bar-orb,
+html.lg-refract:root[data-et="light"] .bar-orb,
+html.lg-refract:root[data-theme="light"] .dk-sch,
+html.lg-refract:root[data-et="light"] .dk-sch,
+html.lg-refract:root[data-theme="light"] .search-orb,
+html.lg-refract:root[data-et="light"] .search-orb,
+html.lg-refract:root[data-theme="light"] .ss-sheet,
+html.lg-refract:root[data-et="light"] .ss-sheet,
+html.lg-refract:root[data-theme="light"] .hd-cap,
+html.lg-refract:root[data-et="light"] .hd-cap,
+html.lg-refract:root[data-theme="light"] body.dk header,
+html.lg-refract:root[data-et="light"] body.dk header{
+  -webkit-backdrop-filter:url(#liquid-refraction) blur(1.4px) saturate(185%)!important;
+  backdrop-filter:url(#liquid-refraction) blur(1.4px) saturate(185%)!important;
+}
+/* Encaixe full-width limpo da barra superior desktop (mantém apenas a borda inferior cristalina) */
+body.dk header,
+:root[data-theme="light"] body.dk header,
+:root[data-et="light"] body.dk header{
+  border-top:none!important;
+  border-left:none!important;
+  border-right:none!important;
+  border-radius:0!important;
+}
 </style>  <script type="module" crossorigin src="/assets/index-WeLpH0ib.js"></script>
-</head><body><svg id="enf_lg_svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:fixed;width:0;height:0;left:-9999px;top:-9999px;pointer-events:none;overflow:hidden"><defs><filter id="glass-distortion" x="0%" y="0%" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.015 0.015" numOctaves="1" seed="92" result="noise"/><feGaussianBlur in="noise" stdDeviation="1" result="blurred"/><feDisplacementMap in="SourceGraphic" in2="blurred" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><div id="app"></div>
+</head><body><svg id="enf_lg_svg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:fixed;width:0;height:0;left:-9999px;top:-9999px;pointer-events:none;overflow:hidden"><defs><filter id="glass-distortion" x="0%" y="0%" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.015 0.015" numOctaves="1" seed="92" result="noise"/><feGaussianBlur in="noise" stdDeviation="1" result="blurred"/><feDisplacementMap in="SourceGraphic" in2="blurred" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="liquid-refraction" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.014" numOctaves="2" seed="7" result="noise"/><feGaussianBlur in="noise" stdDeviation="1.6" result="softNoise"/><feDisplacementMap in="SourceGraphic" in2="softNoise" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg><div id="app"></div>
 <script>
 // Substitui window.alert bloqueante por notificação não-bloqueante compatível com PWA, iFrame e APK
 (function(){
@@ -14687,13 +14841,12 @@ window.ENF_HANDLE_DEEP_LINK=function(rawUrl){
 (function syncAppFullscreenSafeArea(){
   function apply(){
     try{
-      var ua=navigator.userAgent||'';
       var isStandalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)
         ||(window.matchMedia&&window.matchMedia('(display-mode: fullscreen)').matches)
         ||window.navigator.standalone===true;
       var isWebView=isNativeApk();
-      var isAndroidEdge=/Android/i.test(ua)&&window.screen&&window.screen.height&&window.innerHeight>=(window.screen.height-72);
-      document.documentElement.classList.toggle('is-app-fs',!!(isStandalone||isWebView||isAndroidEdge));
+      document.documentElement.classList.toggle('is-app-fs',!!(isStandalone||isWebView));
+      document.documentElement.classList.toggle('is-native-apk',!!isWebView);
     }catch(_){}
   }
   apply();
@@ -15875,11 +16028,27 @@ async function claimPushOnServer(sub){
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo';
   const plat=getPushPlatform();
   const ua=(navigator.userAgent||'').slice(0,220);
+  const c=SB();
+  // 1) Tenta RPC claim_push (6 params)
   let rr=await sbq('/rest/v1/rpc/claim_push',{method:'POST',body:JSON.stringify({p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_tz:tz,p_platform:plat,p_ua:ua})});
-  if(!rr.ok){
-    rr=await sbq('/rest/v1/rpc/claim_push',{method:'POST',body:JSON.stringify({p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_tz:tz})});
+  if(rr.ok)return;
+  // 2) Tenta Edge Function /functions/v1/push?action=claim (resiliente a colunas opcionais e troca de conta)
+  const ef=await sbq('/functions/v1/push?action=claim',{method:'POST',body:JSON.stringify({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,tz,platform:plat,user_agent:ua})}).catch(()=>null);
+  if(ef&&ef.ok)return;
+  // 3) Fallback direto PostgREST upsert sem coluna updated_at (funciona imediatamente mesmo se schema antigo não tiver updated_at)
+  if(c&&c.uid){
+    const baseRow={endpoint:j.endpoint,user_id:c.uid,p256dh:j.keys.p256dh,auth:j.keys.auth,tz};
+    let dr=await sbq('/rest/v1/push_subscriptions?on_conflict=endpoint',{method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({...baseRow,platform:plat,user_agent:ua})});
+    if(dr.ok)return;
+    dr=await sbq('/rest/v1/push_subscriptions?on_conflict=endpoint',{method:'POST',h:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(baseRow)});
+    if(dr.ok)return;
+    // Se já existir linha antiga com outro estado/política, tenta limpar do usuário atual e reinserir
+    await sbq('/rest/v1/push_subscriptions?endpoint=eq.'+encodeURIComponent(j.endpoint),{method:'DELETE'}).catch(()=>{});
+    dr=await sbq('/rest/v1/push_subscriptions',{method:'POST',h:{Prefer:'return=minimal'},body:JSON.stringify(baseRow)});
+    if(dr.ok)return;
+    throw new Error(await dr.text());
   }
-  if(!rr.ok)throw new Error(await rr.text());
+  throw new Error(await rr.text());
 }
 async function pushOn(q){try{const c=SB();const isNat=!!(window.ENF_NATIVE&&window.ENF_NATIVE.isNative);
 if(isNat){
@@ -15947,7 +16116,7 @@ await claimPushOnServer(sb);
 try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(_){}
 try{if('sync' in reg)reg.sync.register('enfapp-bg-sync').catch(()=>{})}catch(_){}
 try{if('periodicSync' in reg){reg.periodicSync.register('enfapp-alarms-sync',{minInterval:15*60*1000}).catch(()=>{});reg.periodicSync.register('enfapp-shift-check',{minInterval:60*60*1000}).catch(()=>{})}}catch(_){}
-S('enf_push',1);if(typeof syncShiftsToSw==='function')syncShiftsToSw();if(SB().tok&&typeof sbup==='function')await sbup(1);if(!q){if(typeof playNotifSound==='function')playNotifSound('notif');snack('Notificações e alarmes (app fechado) ativados em '+getPushPlatformLabel()+' ✓');render();if(tab=='cfg')permSt()}}catch(e){if(!q)sbe(e)}}
+S('enf_push',1);if(typeof syncShiftsToSw==='function')syncShiftsToSw({force:true});if(SB().tok&&typeof sbup==='function')await sbup(1);if(!q){if(typeof playNotifSound==='function')playNotifSound('notif');snack('Notificações e alarmes (app fechado) ativados em '+getPushPlatformLabel()+' ✓');render();if(tab=='cfg')permSt()}else{if(tab=='med')render();if(tab=='cfg')permSt()}}catch(e){if(!q)sbe(e)}}
 async function flushPendingPushSubFromSw(){try{if(!SB().tok||!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.ready;if(reg.active)reg.active.postMessage({type:'GET_PENDING_SUB'})}catch(_){}}
 async function pushDeviceIsActive(){try{if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative){const st=await window.ENF_NATIVE.getNativeNotifStatus();window._nativeNotifStatus=st;return st.display==='granted'&&L('enf_push',1)!==0}const c=SB();if(!c.tok||!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)||Notification.permission!=='granted')return false;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return false;const r=await sbq('/rest/v1/push_subscriptions?select=endpoint&endpoint=eq.'+encodeURIComponent(sub.endpoint));if(!r.ok)return false;const rows=await r.json();return Array.isArray(rows)&&rows.some(x=>x.endpoint===sub.endpoint)}catch(e){return false}}
 async function pushTest(){try{if(typeof playNotifSound==='function')playNotifSound('notif');if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative){const ok=await window.ENF_NATIVE.sendImmediateNativeNotif({id:980201,title:'🔔 Notificação de teste · ENFapp',body:'Notificações nativas do APK Android funcionando perfeitamente!',kind:'test_notif',extra:{url:'/?tab=home',kind:'test_notif'}});snack(ok?'Notificação nativa enviada na barra do Android ✓':'Libere a permissão de notificações do ENFapp no Android.');return}const q=await sbq('/functions/v1/push?action=test',{method:'POST',body:'{}'}),j=await q.json().catch(()=>({}));if(!q.ok)throw new Error(j.error||'Falha ao enviar teste.');snack(j.enviadas?`Notificação de teste enviada para ${j.enviadas} aparelho(s) ✓`:(j.falhasTemporarias?'Falha temporária no servidor de push. Tente novamente.':'Nenhum aparelho ativo. Toque em Ativar push (app fechado).'))}catch(e){sbe(e)}}
@@ -16202,11 +16371,12 @@ function medCheck(){const d=dosesDe(new Date()).find(x=>{const s=dst(x);return(s
 function mq(k){const d=dosesDe(new Date()).find(x=>x.key==k);if(d){mact(k,'tomado',d.m);render()}}
 function mpz(i){const a=meds();a[i].ativo=a[i].ativo===0?1:0;S('enf_meds',a);if(typeof syncShiftsToSw==='function')syncShiftsToSw();if(SB().tok&&typeof sbup==='function')sbup(1);render()}
 function appNotificationsEnabled(){if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative){const st=window._nativeNotifStatus;return !!(st&&st.display==='granted'&&L('enf_push',1)!==0)}return 'Notification' in window&&Notification.permission==='granted'&&L('enf_push',0)!==0}
+function ensurePushAutoSyncIfPermitted(){try{if(window._pushAutoHealBusy)return;if(window.ENF_NATIVE&&window.ENF_NATIVE.isNative)return;if(SB().tok&&'Notification' in window&&Notification.permission==='granted'&&L('enf_push',0)===0){window._pushAutoHealBusy=true;Promise.resolve(pushOn(1)).finally(()=>{setTimeout(()=>{window._pushAutoHealBusy=false},8000)})}}catch(_){}}
 window.addEventListener('enf-native-notif-status',()=>{try{if(typeof tab!=='undefined'&&tab==='med'&&typeof render==='function')render()}catch(_){}});
-function medV(){const hj=dosesDe(new Date()),tm=hj.filter(d=>dst(d)=='tomado').length,nx=nextDose(),ms=meds(),hist=mlog().slice(0,6),ntf=appNotificationsEnabled();
+function medV(){const hj=dosesDe(new Date()),tm=hj.filter(d=>dst(d)=='tomado').length,nx=nextDose(),ms=meds(),hist=mlog().slice(0,6),ntf=appNotificationsEnabled();if(!ntf)ensurePushAutoSyncIfPermitted();
 return `<h1>Administração de medicamentos</h1><div class="hero-pro hero-med"><span class="hero-med-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${IC.med}</svg></span><div class="hero-pro-tx"><span class="hgreet">Próxima dose</span>${nx?`<h1>${esc(nx.m.nome)}${nx.m.dose?' · '+esc(nx.m.dose):''}</h1><div class="pills"><span class="pill">${nx.ds==ymd(new Date())?'hoje':D(nx.ds)} às ${nx.t}</span><span class="pill" id="cd">${cdt()}</span></div>`:'<h1>Nenhuma dose programada</h1>'}</div></div>
 <div class="k"><small>Hoje: ${tm} de ${hj.length} dose(s) tomada(s)</small><div class="pbar"><i style="width:${hj.length?tm/hj.length*100:0}%"></i></div></div>
-${ntf?'':'<div class="al" style="margin-top:10px">As notificações estão desativadas neste aparelho, então o alarme só toca com o app aberto.</div>'}
+${ntf?'':'<div class="al" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>As notificações com o app fechado estão desativadas neste aparelho.</span><button type="button" class="b" style="flex:none;width:auto;padding:8px 14px;font-size:.82rem" onclick="pushOn()">Ativar agora</button></div>'}
 <div class="row" style="margin:12px 0"><button class="b" onclick="medForm()">+ Cadastrar medicamento</button><button class="b ghost" onclick="galV()">Galeria de sons</button></div>
 <h2>Hoje</h2>${hj.map(d=>{const s=dst(d);return `<div class="c dz"><span class="tm">${d.t}</span><div style="flex:1"><b>${esc(d.m.nome)}</b><small>${esc([d.m.dose,d.m.pac,d.m.hc].filter(Boolean).join(' · '))}</small></div><div class="ac"><span class="st-${s}">${STL[s]}</span>${s=='tomado'||s=='pulado'?'':`<button data-k="${d.key}" onclick="mq(this.dataset.k)">Tomei</button>`}</div></div>`}).join('')||'<p class="mu">Nenhuma dose para hoje.</p>'}
 <h2 style="margin-top:18px">Meus medicamentos (${ms.length})</h2>${ms.map((m,i)=>`<div class="c" style="cursor:pointer" onclick="medForm(${i})"><div><b>${esc(m.nome)}</b><small>${esc([m.dose,m.forma].filter(Boolean).join(' · '))}</small>${m.pac?`<small>👤 ${esc(m.pac)}${m.hc?' · '+esc(m.hc):''}</small>`:''}<small>${(m.times||[]).join(' · ')} · ${m.dias&&m.dias.length?m.dias.map(j=>DW[j]).join(' '):'todos os dias'}</small><small>🔊 ${(SD[m.som]||SD[msd()]).n}${m.estoque!==''&&m.estoque!=null?' · estoque: '+m.estoque:''}${m.ativo===0?' · pausado':''}</small></div><div class="ac" onclick="event.stopPropagation()"><button onclick="mpz(${i})">${m.ativo===0?'Ativar':'Pausar'}</button></div></div>`).join('')||'<p class="mu">Nenhum medicamento cadastrado.</p>'}
@@ -21493,12 +21663,13 @@ function openMedTrash(){
 
 medV=function(){
   const hj=dosesDe(new Date()),tm=hj.filter(d=>dst(d)=='tomado').length,nx=nextDose(),ms=meds(),allHist=mlog(),hist=allHist.slice(0,20),trCnt=medTrash().length,ntf=appNotificationsEnabled();
+  if(!ntf&&typeof ensurePushAutoSyncIfPermitted==='function')ensurePushAutoSyncIfPermitted();
   const medCards=ms.length?`<div class="med-stack" id="mstack">${ms.map((m,i)=>`<div class="med-stk" style="--pi:${Math.min(i,6)};z-index:${i+2}"><div class="med-card" onclick="medForm(${i})"><div><b>${esc(m.nome)}</b><small>${esc([m.dose,m.forma].filter(Boolean).join(' · '))}</small>${m.pac?`<small>👤 ${esc(m.pac)}${m.hc?' · '+esc(m.hc):''}</small>`:''}<small>${(m.times||[]).join(' · ')} · ${m.dias&&m.dias.length?m.dias.map(j=>DW[j]).join(' '):'todos os dias'}</small><small>🔊 ${(SD[m.som]||SD[msd()]).n}${m.estoque!==''&&m.estoque!=null?' · estoque: '+m.estoque:''}${m.ativo===0?' · pausado':''}</small></div><div class="ac" onclick="event.stopPropagation()"><button onclick="mpz(${i})">${m.ativo===0?'Ativar':'Pausar'}</button><button type="button" class="med-del-btn" onclick="medDelAt(${i})" aria-label="Mover para lixeira" title="Mover para lixeira"><svg viewBox="0 0 24 24" aria-hidden="true">${BP.trash}</svg></button></div></div></div>`).join('')}</div>`:'<p class="mu">Nenhum medicamento cadastrado.</p>';
   const regHeader=`<div class="med-tools-row"><h2>Últimos registros${allHist.length?' ('+allHist.length+')':''}</h2><div class="med-tools-acts">${allHist.length?`<button type="button" class="med-mini-btn danger" onclick="medLogClearAll()"><svg viewBox="0 0 24 24" aria-hidden="true">${BP.trash}</svg><span>Limpar lista</span></button>`:''}<button type="button" class="med-mini-btn trash" onclick="openMedTrash()"><svg viewBox="0 0 24 24" aria-hidden="true">${BP.trash}</svg><span>Lixeira${trCnt?' ('+trCnt+')':''}</span></button></div></div>`;
   const regCards=regHeader+(hist.length?`<div class="reg-stack" id="rstack">${hist.map((l,i)=>`<div class="reg-stk" style="--pi:${Math.min(i,6)};z-index:${i+2}"><div class="reg-card st-${esc(l.status)}-c"><div><b>${esc(l.nome)}</b><small>${D(l.date)} às ${l.time}${l.pac?' · '+esc(l.pac):''}</small></div><div class="reg-card-r"><span class="st-${esc(l.status)}">${STL[l.status]||l.status}</span><button type="button" class="reg-del-btn" onclick="medLogDel('${esc(l.key)}',${Number(l.at||0)})" aria-label="Excluir registro" title="Mover para lixeira"><svg viewBox="0 0 24 24" aria-hidden="true">${BP.trash}</svg></button></div></div></div>`).join('')}</div>`:'<p class="mu">Nenhum registro de medicamento tomado ainda.</p>');
   return `<h1>Administração de medicamentos</h1><div class="hero-pro hero-med"><span class="hero-med-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${IC.med}</svg></span><div class="hero-pro-tx"><span class="hgreet">Próxima dose</span>${nx?`<h1>${esc(nx.m.nome)}${nx.m.dose?' · '+esc(nx.m.dose):''}</h1><div class="pills"><span class="pill">${nx.ds==ymd(new Date())?'hoje':D(nx.ds)} às ${nx.t}</span><span class="pill" id="cd">${cdt()}</span></div>`:'<h1>Nenhuma dose programada</h1>'}</div></div>
 <div class="k"><small>Hoje: ${tm} de ${hj.length} dose(s) tomada(s)</small><div class="pbar"><i style="width:${hj.length?tm/hj.length*100:0}%"></i></div></div>
-${ntf?'':'<div class="al" style="margin-top:10px">As notificações estão desativadas neste aparelho, então o alarme só toca com o app aberto.</div>'}
+${ntf?'':'<div class="al" style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>As notificações com o app fechado estão desativadas neste aparelho.</span><button type="button" class="b" style="flex:none;width:auto;padding:8px 14px;font-size:.82rem" onclick="pushOn()">Ativar agora</button></div>'}
 <div class="row" style="margin:12px 0"><button class="b" onclick="medForm()">+ Cadastrar medicamento</button><button class="b ghost" onclick="galV()">Galeria de sons</button></div>
 <h2>Hoje</h2>${hj.map(d=>{const s=dst(d);return `<div class="c dz"><span class="tm">${d.t}</span><div style="flex:1"><b>${esc(d.m.nome)}</b><small>${esc([d.m.dose,d.m.pac,d.m.hc].filter(Boolean).join(' · '))}</small></div><div class="ac"><span class="st-${s}">${STL[s]}</span>${s=='tomado'||s=='pulado'?'':`<button data-k="${d.key}" onclick="mq(this.dataset.k)">Tomei</button>`}</div></div>`}).join('')||'<p class="mu">Nenhuma dose para hoje.</p>'}
 <h2 style="margin-top:18px">Meus medicamentos (${ms.length})</h2>${medCards}
@@ -29192,43 +29363,48 @@ async function admPublishRelease(){
   });
 })();
 
-/* ===== Motor Óptico Liquid Glass (#glass-distortion) ===== */
+/* ===== Motor Óptico Liquid Glass (#liquid-refraction + #glass-distortion) ===== */
 (function initRealLiquidGlassEngine(){
   try{
-    if(!document.getElementById('glass-distortion')){
-      const old=$('#enf_lg_svg');if(old)old.remove();
-      const ns='http://www.w3.org/2000/svg';
-      const svg=document.createElementNS(ns,'svg');
+    const ns='http://www.w3.org/2000/svg';
+    let svg=document.getElementById('enf_lg_svg');
+    if(!svg){
+      svg=document.createElementNS(ns,'svg');
       svg.id='enf_lg_svg';
       svg.setAttribute('aria-hidden','true');
       svg.style.cssText='position:fixed;width:0;height:0;left:-9999px;top:-9999px;pointer-events:none;overflow:hidden';
-      const defs=document.createElementNS(ns,'defs');
-      const f=document.createElementNS(ns,'filter');
-      f.id='glass-distortion';
-      f.setAttribute('x','0%');f.setAttribute('y','0%');
-      f.setAttribute('width','100%');f.setAttribute('height','100%');
+      document.body.appendChild(svg);
+    }
+    let defs=svg.querySelector('defs');
+    if(!defs){defs=document.createElementNS(ns,'defs');svg.appendChild(defs)}
+    if(!document.getElementById('liquid-refraction')){
+      const lr=document.createElementNS(ns,'filter');
+      lr.id='liquid-refraction';
+      lr.setAttribute('x','-8%');lr.setAttribute('y','-8%');
+      lr.setAttribute('width','116%');lr.setAttribute('height','116%');
+      lr.setAttribute('color-interpolation-filters','sRGB');
       const tb=document.createElementNS(ns,'feTurbulence');
       tb.setAttribute('type','fractalNoise');
-      tb.setAttribute('baseFrequency','0.015 0.015');
-      tb.setAttribute('numOctaves','1');
-      tb.setAttribute('seed','92');
+      tb.setAttribute('baseFrequency','0.012 0.014');
+      tb.setAttribute('numOctaves','2');
+      tb.setAttribute('seed','7');
       tb.setAttribute('result','noise');
       const gb=document.createElementNS(ns,'feGaussianBlur');
       gb.setAttribute('in','noise');
-      gb.setAttribute('stdDeviation','1');
-      gb.setAttribute('result','blurred');
+      gb.setAttribute('stdDeviation','1.6');
+      gb.setAttribute('result','softNoise');
       const dm=document.createElementNS(ns,'feDisplacementMap');
       dm.setAttribute('in','SourceGraphic');
-      dm.setAttribute('in2','blurred');
-      dm.setAttribute('scale','10');
+      dm.setAttribute('in2','softNoise');
+      dm.setAttribute('scale','18');
       dm.setAttribute('xChannelSelector','R');
       dm.setAttribute('yChannelSelector','G');
-      f.appendChild(tb);f.appendChild(gb);f.appendChild(dm);
-      defs.appendChild(f);
-      svg.appendChild(defs);
-      document.body.appendChild(svg);
+      lr.appendChild(tb);lr.appendChild(gb);lr.appendChild(dm);
+      defs.appendChild(lr);
     }
-    document.documentElement.classList.add('lg-refract');
+    const ua=navigator.userAgent||'';
+    const isChromium=!!window.chrome||(/Chrome|Chromium|Edg|OPR|Brave|Android/i.test(ua)&&!/Firefox|FxiOS|CriOS/i.test(ua));
+    document.documentElement.classList.toggle('lg-refract',isChromium);
     window._pulseLiquidSymbiosis=function(){};
   }catch(_){}
 })();

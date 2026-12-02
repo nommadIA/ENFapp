@@ -499,6 +499,7 @@ create table if not exists public.push_subscriptions (
 );
 alter table public.push_subscriptions add column if not exists platform text default 'web';
 alter table public.push_subscriptions add column if not exists user_agent text;
+alter table public.push_subscriptions add column if not exists updated_at timestamptz default now();
 create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
 alter table public.push_subscriptions enable row level security;
 drop policy if exists "push dono" on public.push_subscriptions;

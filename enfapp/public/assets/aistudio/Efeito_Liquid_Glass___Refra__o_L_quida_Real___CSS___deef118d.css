@@ -1,0 +1,69 @@
+/* ===== CSS — LIQUID GLASS CRISTALINO ===== */
+.liquid-glass {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 30px;
+  color: #ffffff;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(8, 18, 13, 0.16) 54%,
+    rgba(255, 255, 255, 0.045) 100%
+  );
+  -webkit-backdrop-filter: blur(2px) saturate(180%);
+  backdrop-filter: blur(2px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.54),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Refração turbulenta líquida real (ativada em Chromium pela classe .lg-refract) */
+html.lg-refract .liquid-glass {
+  -webkit-backdrop-filter: url(#liquid-refraction) blur(1.4px) saturate(185%) brightness(1.05);
+  backdrop-filter: url(#liquid-refraction) blur(1.4px) saturate(185%) brightness(1.05);
+}
+
+/* Brilho especular de 1px na borda do vidro */
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.06) 36%,
+    rgba(255, 255, 255, 0.02) 66%,
+    rgba(255, 255, 255, 0.32) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.liquid-glass > * { position: relative; z-index: 1; }
+
+/* Modo Claro */
+:root[data-theme="light"] .liquid-glass {
+  color: #0f261c;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.10) 54%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 14px 30px rgba(10, 26, 32, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.36);
+}
+html.lg-refract:root[data-theme="light"] .liquid-glass {
+  -webkit-backdrop-filter: url(#liquid-refraction) blur(1.4px) saturate(185%);
+  backdrop-filter: url(#liquid-refraction) blur(1.4px) saturate(185%);
+}

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -11,6 +12,43 @@ const isProd =
   process.env.NODE_ENV === 'production' ||
   process.env.npm_lifecycle_event === 'start';
 const PORT = Number(process.env.PORT || 3000);
+
+// Password hashing helper (salted scrypt + timing-safe verification) — never store plaintext passwords
+const SCRYPT_PARAMS = {N: 16384, r: 8, p: 1, keylen: 64};
+
+export function hashPassword(plain: string): string {
+  const pwd = String(plain || '');
+  if (!pwd) throw new Error('Password cannot be empty');
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto
+    .scryptSync(pwd, salt, SCRYPT_PARAMS.keylen, {
+      N: SCRYPT_PARAMS.N,
+      r: SCRYPT_PARAMS.r,
+      p: SCRYPT_PARAMS.p,
+    })
+    .toString('hex');
+  return `scrypt$${SCRYPT_PARAMS.N}$${SCRYPT_PARAMS.r}$${SCRYPT_PARAMS.p}$${salt}$${derived}`;
+}
+
+export function verifyPassword(plain: string, stored: string): boolean {
+  try {
+    const parts = String(stored || '').split('$');
+    if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
+    const N = Number(parts[1]);
+    const r = Number(parts[2]);
+    const p = Number(parts[3]);
+    const salt = parts[4];
+    const expectedHex = parts[5];
+    if (!Number.isFinite(N) || !Number.isFinite(r) || !Number.isFinite(p) || !salt || !expectedHex) {
+      return false;
+    }
+    const expectedBuf = Buffer.from(expectedHex, 'hex');
+    const derivedBuf = crypto.scryptSync(String(plain || ''), salt, expectedBuf.length, {N, r, p});
+    return expectedBuf.length === derivedBuf.length && crypto.timingSafeEqual(expectedBuf, derivedBuf);
+  } catch {
+    return false;
+  }
+}
 
 function getAiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
@@ -27,24 +65,108 @@ function getAiClient(): GoogleGenAI {
   });
 }
 
-type TranscriptionSupabaseConfig = {url: string; apiKey: string};
+type SupabaseAuthConfig = {url: string; apiKey: string};
 
-function getTranscriptionSupabaseConfig(): TranscriptionSupabaseConfig | null {
-  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
-  const apiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+// Public RLS-protected Supabase project endpoint/anon key (overridable via env vars)
+const DEFAULT_PUBLIC_SUPABASE_URL = 'https://crlqrglvhvgdpmvoqrgp.supabase.co';
+const DEFAULT_PUBLIC_SUPABASE_ANON_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNybHFyZ2x2aHZnZHBtdm9xcmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1MjIxNDEsImV4cCI6MjEwMTA5ODE0MX0.E3cYdue_Ck8LJEFtT-pwip_SKXa8OWBrdwAhu6U0JIs';
+
+function getTranscriptionSupabaseConfig(): SupabaseAuthConfig | null {
+  const url =
+    process.env.SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    DEFAULT_PUBLIC_SUPABASE_URL;
+  const apiKey =
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    DEFAULT_PUBLIC_SUPABASE_ANON_KEY;
   return url && apiKey ? {url: url.replace(/\/+$/, ''), apiKey} : null;
 }
 
-async function getTranscriptionUserId(authorization: string | undefined, config: TranscriptionSupabaseConfig): Promise<string | null> {
-  const match = authorization?.match(/^Bearer\s+(.+)$/i);
+type VerifiedUser = {id: string; email: string; token: string};
+
+async function getAuthenticatedUser(
+  authorization: string | undefined,
+  config: SupabaseAuthConfig | null = getTranscriptionSupabaseConfig()
+): Promise<VerifiedUser | null> {
+  if (!config) return null;
+  const match = String(authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return null;
-  const response = await fetch(config.url + '/auth/v1/user', {headers: {apikey: config.apiKey, Authorization: 'Bearer ' + match[1]}});
-  if (!response.ok) return null;
-  const user = await response.json();
-  return typeof user?.id === 'string' ? user.id : null;
+  const token = match[1].trim();
+  if (!token || token.length < 20) return null;
+  try {
+    const response = await fetch(config.url + '/auth/v1/user', {
+      headers: {apikey: config.apiKey, Authorization: 'Bearer ' + token},
+    });
+    if (!response.ok) return null;
+    const user = (await response.json().catch(() => null)) as {id?: unknown; email?: unknown} | null;
+    if (!user || typeof user.id !== 'string' || !user.id) return null;
+    return {
+      id: user.id,
+      email: typeof user.email === 'string' ? user.email.trim().toLowerCase() : '',
+      token,
+    };
+  } catch (err) {
+    console.error('[auth:verify-user]', err);
+    return null;
+  }
 }
 
-async function consumeTranscriptionQuota(config: TranscriptionSupabaseConfig, authorization: string): Promise<boolean | null> {
+const MASTER_ADMIN_EMAILS = new Set(
+  ['gmdesignferoz@gmail.com', ...String(process.env.ADMIN_EMAILS || '').split(',')]
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+);
+
+async function verifyAdminUser(
+  authorization: string | undefined
+): Promise<{ok: true; user: VerifiedUser; role: 'master'} | {ok: false; status: number; error: string}> {
+  const config = getTranscriptionSupabaseConfig();
+  if (!config) {
+    return {ok: false, status: 503, error: 'Serviço de verificação indisponível no momento.'};
+  }
+  const user = await getAuthenticatedUser(authorization, config);
+  if (!user) {
+    return {ok: false, status: 401, error: 'Faça login novamente para continuar.'};
+  }
+  if (user.email && MASTER_ADMIN_EMAILS.has(user.email)) {
+    return {ok: true, user, role: 'master'};
+  }
+  try {
+    const resp = await fetch(
+      `${config.url}/rest/v1/profiles?select=id,role&id=eq.${encodeURIComponent(user.id)}&limit=1`,
+      {
+        headers: {
+          apikey: config.apiKey,
+          Authorization: 'Bearer ' + user.token,
+          Accept: 'application/json',
+        },
+      }
+    );
+    if (!resp.ok) {
+      console.error('[auth:verify-admin:profiles]', resp.status);
+      return {ok: false, status: 403, error: 'Acesso restrito a administradores.'};
+    }
+    const rows = (await resp.json().catch(() => [])) as Array<{id?: string; role?: string}>;
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (row && row.id === user.id && row.role === 'master') {
+      return {ok: true, user, role: 'master'};
+    }
+    return {ok: false, status: 403, error: 'Acesso restrito a administradores.'};
+  } catch (err) {
+    console.error('[auth:verify-admin]', err);
+    return {ok: false, status: 500, error: 'Não foi possível verificar suas permissões agora.'};
+  }
+}
+
+async function getTranscriptionUserId(authorization: string | undefined, config: SupabaseAuthConfig): Promise<string | null> {
+  const user = await getAuthenticatedUser(authorization, config);
+  return user ? user.id : null;
+}
+
+async function consumeTranscriptionQuota(config: SupabaseAuthConfig, authorization: string): Promise<boolean | null> {
   const response = await fetch(config.url + '/rest/v1/rpc/consume_transcription_quota', {
     method: 'POST',
     headers: {apikey: config.apiKey, Authorization: authorization, 'Content-Type': 'application/json'},
@@ -53,9 +175,34 @@ async function consumeTranscriptionQuota(config: TranscriptionSupabaseConfig, au
   if (!response.ok) return null;
   return (await response.json()) === true;
 }
+
+function isSafeBrandLogoValue(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const s = v.trim().slice(0, 800_000);
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^data:image\/(?:svg\+xml|png|jpeg|jpg|webp|gif|avif|x-icon|vnd\.microsoft\.icon);base64,[a-zA-Z0-9+/=\s]+$/i.test(s)) {
+    return s;
+  }
+  return '';
+}
+
+function sanitizeSafeExternalUrl(raw: unknown, max = 200): string {
+  const s = typeof raw === 'string' ? raw.trim().slice(0, max) : '';
+  if (!s) return '';
+  if (/^(?:javascript|data|vbscript|file):/i.test(s)) return '';
+  return s;
+}
+
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json({limit: '12mb'}));
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
 
   // CORS para chamadas /api/* vindas do APK Android (Capacitor https://localhost), PWA ou APP_URL
   const appOrigin = (() => {
@@ -88,6 +235,17 @@ async function startServer() {
   app.get('/api/health', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json({ok: true, status: 'ready'});
+  });
+
+  // Verificação server-side de permissão ADM (valida JWT no Supabase Auth + role='master' na tabela profiles)
+  app.get('/api/admin/verify', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const check = await verifyAdminUser(req.headers.authorization);
+    if (!check.ok) {
+      res.status(check.status).json({ok: false, isAdmin: false, error: check.error});
+      return;
+    }
+    res.json({ok: true, isAdmin: true, userId: check.user.id, role: check.role});
   });
 
   // Headers obrigatórios de PWA e Android App Links (Windows, Android, iOS)
@@ -142,29 +300,34 @@ async function startServer() {
     });
   });
 
-  app.post('/api/brand-logos', (req, res) => {
+  app.post('/api/brand-logos', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const adminCheck = await verifyAdminUser(req.headers.authorization);
+    if (!adminCheck.ok) {
+      res.status(adminCheck.status).json({error: adminCheck.error});
+      return;
+    }
     try {
       const b = req.body || {};
-      const clip = (v: unknown) => (typeof v === 'string' ? v.slice(0, 800_000) : '');
       const payload = {
-        appDark: clip(b.appDark || b.appSvg),
+        appDark: isSafeBrandLogoValue(b.appDark || b.appSvg),
         appDarkWide: !!(b.appDark ? b.appDarkWide : b.appWide),
-        appLight: clip(b.appLight),
+        appLight: isSafeBrandLogoValue(b.appLight),
         appLightWide: !!b.appLightWide,
-        devDark: clip(b.devDark || b.devSvg),
-        devLight: clip(b.devLight),
-        favDark: clip(b.favDark),
-        favLight: clip(b.favLight),
-        homeDark: clip(b.homeDark),
+        devDark: isSafeBrandLogoValue(b.devDark || b.devSvg),
+        devLight: isSafeBrandLogoValue(b.devLight),
+        favDark: isSafeBrandLogoValue(b.favDark),
+        favLight: isSafeBrandLogoValue(b.favLight),
+        homeDark: isSafeBrandLogoValue(b.homeDark),
         homeDarkWide: !!b.homeDarkWide,
-        homeLight: clip(b.homeLight),
+        homeLight: isSafeBrandLogoValue(b.homeLight),
         homeLightWide: !!b.homeLightWide,
       };
       fs.writeFileSync(brandFile, JSON.stringify(payload), 'utf-8');
       res.json({ok: true});
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Erro ao salvar logos.';
-      res.status(500).json({error: msg});
+      console.error('[brand-logos]', err);
+      res.status(500).json({error: 'Não foi possível salvar os logotipos agora. Tente novamente.'});
     }
   });
 
@@ -240,7 +403,13 @@ async function startServer() {
 
   // API: Câmera Inteligente do Mercado — analisa foto do produto OU etiqueta de preço de gôndola
   app.post('/api/scan-product', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     try {
+      const authUser = await getAuthenticatedUser(req.headers.authorization);
+      if (!authUser) {
+        res.status(401).json({error: 'Entre na sua conta para usar a câmera inteligente.'});
+        return;
+      }
       const {imageBase64, mimeType} = req.body || {};
       if (!imageBase64 || typeof imageBase64 !== 'string') {
         res.status(400).json({error: 'Imagem do produto não recebida.'});
@@ -353,7 +522,13 @@ async function startServer() {
 
   // API: Leitor de QR Code & Código de Barras — resolve produto via EAN/GTIN, texto estruturado, JSON ou URL/NFC-e
   app.post('/api/resolve-code', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     try {
+      const authUser = await getAuthenticatedUser(req.headers.authorization);
+      if (!authUser) {
+        res.status(401).json({error: 'Entre na sua conta para consultar produtos por código.'});
+        return;
+      }
       const rawCode = String(req.body?.code || '').trim().slice(0, 2000);
       const format = String(req.body?.format || '').trim().toLowerCase();
       if (!rawCode) {
@@ -749,6 +924,7 @@ async function startServer() {
   const biosFile = path.resolve(__dirname, 'public-bios.json');
   type PublicBioRecord = {
     slug: string;
+    ownerId?: string;
     nome: string;
     cargo: string;
     coren: string;
@@ -768,13 +944,20 @@ async function startServer() {
     updatedAt: number;
   };
 
+  const toPublicBioView = (rec: PublicBioRecord): Omit<PublicBioRecord, 'ownerId'> => {
+    const {ownerId: _omit, ...pub} = rec;
+    return pub;
+  };
+
   const readBiosStore = (): Record<string, PublicBioRecord> => {
     try {
       if (fs.existsSync(biosFile)) {
         const parsed = JSON.parse(fs.readFileSync(biosFile, 'utf-8'));
         if (parsed && typeof parsed === 'object') return parsed as Record<string, PublicBioRecord>;
       }
-    } catch {}
+    } catch (err) {
+      console.error('[bio:read-store]', err);
+    }
     return {};
   };
 
@@ -797,17 +980,19 @@ async function startServer() {
     String(v || '')
       .replace(/&/g, '&amp;')
       .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
   const injectBioIntoHtml = (html: string, bio: PublicBioRecord | null): string => {
     if (!bio) return html;
-    const title = `${bio.nome || 'Cartão Digital'} · ${bio.cargo || 'Profissional de Enfermagem'}`;
+    const pubBio = toPublicBioView(bio);
+    const title = `${pubBio.nome || 'Cartão Digital'} · ${pubBio.cargo || 'Profissional de Enfermagem'}`;
     const desc =
-      bio.bio?.slice(0, 150) ||
-      [bio.cargo, bio.coren ? `COREN ${bio.coren}` : '', bio.cidade].filter(Boolean).join(' · ') ||
+      pubBio.bio?.slice(0, 150) ||
+      [pubBio.cargo, pubBio.coren ? `COREN ${pubBio.coren}` : '', pubBio.cidade].filter(Boolean).join(' · ') ||
       'Cartão de Visita Digital profissional criado no ENFapp.';
-    const safeJson = JSON.stringify(bio).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+    const safeJson = JSON.stringify(pubBio).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
     let out = html
       .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escHtmlAttr(title)}</title>`)
       .replace(
@@ -831,13 +1016,28 @@ async function startServer() {
     return out;
   };
 
-  app.post('/api/bio/publish', (req, res) => {
+  app.post('/api/bio/publish', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     try {
+      const authUser = await getAuthenticatedUser(req.headers.authorization);
+      if (!authUser) {
+        res.status(401).json({error: 'Entre na sua conta para publicar seu cartão digital.'});
+        return;
+      }
       const b = req.body || {};
       const clip = (v: unknown, max = 240) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
       const nome = clip(b.nome, 100);
       const rawSlug = clip(b.slug, 64) || nome;
       const slug = sanitizeBioSlug(rawSlug);
+      const store = readBiosStore();
+      const existing = store[slug];
+      if (existing && existing.ownerId && existing.ownerId !== authUser.id) {
+        const adminCheck = await verifyAdminUser(req.headers.authorization);
+        if (!adminCheck.ok) {
+          res.status(403).json({error: 'Este endereço já está em uso por outro profissional. Escolha outro link.'});
+          return;
+        }
+      }
       const rawAvatar = typeof b.avatar === 'string' ? b.avatar.trim() : '';
       const safeAvatar =
         /^data:image\/(?:png|jpeg|jpg|webp);base64,[a-zA-Z0-9+/=]+$/i.test(rawAvatar) && rawAvatar.length <= 360_000
@@ -848,6 +1048,7 @@ async function startServer() {
 
       const record: PublicBioRecord = {
         slug,
+        ownerId: existing?.ownerId || authUser.id,
         nome,
         cargo: clip(b.cargo, 120),
         coren: clip(b.coren, 48),
@@ -857,23 +1058,22 @@ async function startServer() {
         whatsapp: clip(b.whatsapp, 32),
         tel: clip(b.tel, 32),
         email: clip(b.email, 120),
-        instagram: clip(b.instagram, 160),
-        linkedin: clip(b.linkedin, 180),
-        facebook: clip(b.facebook, 180),
-        tiktok: clip(b.tiktok, 160),
-        site: clip(b.site, 200),
+        instagram: sanitizeSafeExternalUrl(b.instagram, 160),
+        linkedin: sanitizeSafeExternalUrl(b.linkedin, 180),
+        facebook: sanitizeSafeExternalUrl(b.facebook, 180),
+        tiktok: sanitizeSafeExternalUrl(b.tiktok, 160),
+        site: sanitizeSafeExternalUrl(b.site, 200),
         accent,
         avatar: safeAvatar,
         updatedAt: Date.now(),
       };
 
-      const store = readBiosStore();
       store[slug] = record;
       writeBiosStore(store);
       res.json({ok: true, slug, path: `/b/${slug}`});
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Erro ao publicar Minha Bio.';
-      res.status(500).json({error: msg});
+      console.error('[bio:publish]', err);
+      res.status(500).json({error: 'Não foi possível publicar seu cartão digital agora. Tente novamente.'});
     }
   });
 
@@ -886,7 +1086,7 @@ async function startServer() {
       res.status(404).json({error: 'Cartão digital não encontrado.'});
       return;
     }
-    res.json({ok: true, bio: record});
+    res.json({ok: true, bio: toPublicBioView(record)});
   });
 
   // OAuth callback route (works in both dev and production)
@@ -967,6 +1167,17 @@ async function startServer() {
       res.sendFile(path.resolve(distDir, 'index.html'));
     });
   }
+
+  // Global error handler: log full technical details on server, return only a simple message to clients
+  app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('[server:error]', req.method, req.originalUrl, err);
+    if (res.headersSent) return;
+    if (req.path.startsWith('/api')) {
+      res.status(500).json({error: 'Ocorreu um erro interno. Tente novamente em instantes.'});
+      return;
+    }
+    res.status(500).type('text/plain; charset=utf-8').send('Ocorreu um erro interno. Tente novamente em instantes.');
+  });
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`ENFapp server listening on http://0.0.0.0:${PORT}`);

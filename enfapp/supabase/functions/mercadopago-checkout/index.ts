@@ -221,6 +221,6 @@ Deno.serve(async (req) => {
     return json({ order_id: orderId, checkout_url: checkoutUrl, billing_mode: "avulso" });
   } catch (error) {
     console.error("mercadopago-checkout", error);
-    return json({ error: error instanceof Error ? error.message : "erro ao iniciar pagamento" }, 500);
+    return json({ error: "Não foi possível iniciar o pagamento agora. Tente novamente." }, 500);
   }
 });

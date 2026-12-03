@@ -1,4 +1,4 @@
-const V = 'enfapp-v51';
+const V = 'enfapp-v56';
 const SH = [
   '/',
   '/manifest.webmanifest',

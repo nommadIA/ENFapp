@@ -40,6 +40,18 @@ if (fs.existsSync(distAssets)) {
   if (fs.existsSync(dstAssets)) fs.rmSync(dstAssets, {recursive: true, force: true});
   copyDirSync(distAssets, dstAssets);
 }
+const distSrcAssets = path.join(distDir, 'src');
+if (fs.existsSync(distSrcAssets)) {
+  const dstSrcAssets = path.join(enfPublicDir, 'src');
+  if (fs.existsSync(dstSrcAssets)) fs.rmSync(dstSrcAssets, {recursive: true, force: true});
+  copyDirSync(distSrcAssets, dstSrcAssets);
+}
+const distSrcAssets = path.join(distDir, 'src');
+if (fs.existsSync(distSrcAssets)) {
+  const dstSrcAssets = path.join(enfPublicDir, 'src');
+  if (fs.existsSync(dstSrcAssets)) fs.rmSync(dstSrcAssets, {recursive: true, force: true});
+  copyDirSync(distSrcAssets, dstSrcAssets);
+}
 
 // 2. Sync PWA & deploy files from public/ into enfapp/public/
 const filesToMirror = [

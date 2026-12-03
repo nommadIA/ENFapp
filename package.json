@@ -48,5 +48,9 @@
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
     "@types/express": "^4.17.21"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "tar": "^8.1.0"
   }
 }

@@ -766,6 +766,7 @@ async function run(c: any) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
   const act = new URL(req.url).searchParams.get("action") || "key";
   const c = await cfg();
 
@@ -941,26 +942,41 @@ Deno.serve(async (req) => {
     if (up.error) {
       up = await a.from("push_subscriptions").upsert(baseRow, { onConflict: "endpoint" });
     }
-    if (up.error) return J({ error: up.error.message }, 500);
+    if (up.error) {
+      console.error("[push:claim]", up.error);
+      return J({ error: "Não foi possível ativar as notificações agora. Tente novamente." }, 500);
+    }
     return J({ ok: true });
   }
 
   if (act === "notify") {
     const a = admin();
-    const { data: prof } = await a
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (prof?.role !== "master") return J({ error: "sem permissão" }, 403);
+    const verifiedEmail = String(user.email || "").trim().toLowerCase();
+    const isMasterEmail = verifiedEmail === "gmdesignferoz@gmail.com";
+    if (!isMasterEmail) {
+      const { data: prof, error: profErr } = await a
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (profErr) {
+        console.error("[push:notify:role]", profErr);
+        return J({ error: "Não foi possível validar suas permissões agora." }, 500);
+      }
+      if (prof?.role !== "master") return J({ error: "sem permissão" }, 403);
+    }
     const body = await req.json().catch(() => ({}));
+    const rawRecipients: { id?: string; email?: string }[] = Array.isArray(body.recipients)
+      ? body.recipients
+      : [];
     const targetIds: string[] = Array.isArray(body.user_ids)
       ? body.user_ids.map(String)
       : body.user_id
         ? [String(body.user_id)]
-        : [];
+        : rawRecipients.map((r) => String(r?.id || "")).filter(Boolean);
     const title = String(body.title || "ENFapp").slice(0, 160);
-    const msg = String(body.body || "").slice(0, 600);
+    const msg = String(body.body || "").slice(0, 2000);
+    const pushMsg = msg.slice(0, 600);
     if (!msg) return J({ error: "mensagem vazia" }, 400);
     const safeUrl =
       typeof body.url === "string" && body.url.startsWith("/")
@@ -980,7 +996,17 @@ Deno.serve(async (req) => {
     const kind =
       typeof body.kind === "string" && allowedKinds.has(body.kind)
         ? body.kind
-        : "admin";
+        : "info";
+    const dbKind = kind === "admin" ? "info" : kind;
+    const rawAmt = body.amount;
+    const amount =
+      rawAmt != null && rawAmt !== "" && Number.isFinite(Number(rawAmt))
+        ? Number(rawAmt)
+        : null;
+    const dueDate =
+      typeof body.due_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.due_date.trim())
+        ? body.due_date.trim()
+        : null;
     const safeActions = Array.isArray(body.actions)
       ? body.actions
           .slice(0, 2)
@@ -991,12 +1017,60 @@ Deno.serve(async (req) => {
           }))
       : undefined;
 
-    let ids = targetIds;
+    let ids = [...new Set(targetIds.filter((id) => id.includes("-")))];
+    const emailById = new Map<string, string>();
+    rawRecipients.forEach((r) => {
+      const rid = String(r?.id || "").trim();
+      const rem = String(r?.email || "").trim();
+      if (rid && rem) emailById.set(rid, rem);
+    });
+
     if (body.all === true) {
-      const { data: allSubs } = await a
-        .from("push_subscriptions")
-        .select("user_id");
-      ids = [...new Set((allSubs ?? []).map((s: any) => String(s.user_id)))];
+      const { data: allProfs } = await a
+        .from("profiles")
+        .select("id,email,role")
+        .neq("role", "master");
+      ids = [...new Set((allProfs ?? []).map((p: any) => String(p.id)).filter((id) => id.includes("-")))];
+      (allProfs ?? []).forEach((p: any) => {
+        if (p?.id && p?.email) emailById.set(String(p.id), String(p.email));
+      });
+    } else if (ids.length && emailById.size < ids.length) {
+      const { data: pRows } = await a
+        .from("profiles")
+        .select("id,email")
+        .in("id", ids);
+      (pRows ?? []).forEach((p: any) => {
+        if (p?.id && p?.email && !emailById.has(String(p.id))) {
+          emailById.set(String(p.id), String(p.email));
+        }
+      });
+    }
+
+    let saved = 0;
+    if (body.save_db === true && ids.length) {
+      for (const uid of ids) {
+        const rowBase: Record<string, unknown> = {
+          user_id: uid,
+          user_email: emailById.get(uid) || null,
+          kind: dbKind,
+          title,
+          body: msg,
+          amount,
+          due_date: dueDate,
+          created_by: user.id,
+        };
+        let ins = await a.from("user_notifications").insert(rowBase);
+        if (ins.error) {
+          ins = await a.from("user_notifications").insert({
+            user_id: uid,
+            user_email: emailById.get(uid) || null,
+            kind: "info",
+            title,
+            body: msg,
+          });
+        }
+        if (!ins.error) saved++;
+      }
     }
 
     let sent = 0;
@@ -1006,7 +1080,7 @@ Deno.serve(async (req) => {
         uid,
         {
           title,
-          body: msg,
+          body: pushMsg,
           tag:
             typeof body.tag === "string" && body.tag.trim()
               ? body.tag.trim().slice(0, 80)
@@ -1023,8 +1097,12 @@ Deno.serve(async (req) => {
       );
       sent += res.sent;
     }
-    return J({ ok: true, enviadas: sent });
+    return J({ ok: true, enviadas: sent, saved, total_targets: ids.length });
   }
 
   return J({ error: "ação inválida" }, 400);
+  } catch (err) {
+    console.error("[push:unexpected]", err);
+    return J({ error: "Não foi possível concluir a operação agora. Tente novamente." }, 500);
+  }
 });

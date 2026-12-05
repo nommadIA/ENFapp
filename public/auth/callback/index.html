@@ -36,7 +36,7 @@
         }));
       } catch(e){}
       if (window.opener && !window.opener.closed) {
-        try { window.opener.postMessage(payload, '*'); } catch(e){}
+        try { window.opener.postMessage(payload, location.origin); } catch(e){}
         document.getElementById('sp').style.display = 'none';
         document.getElementById('st').textContent = 'Conta Google conectada!';
         document.getElementById('sub').textContent = 'Retornando para o ENFapp…';

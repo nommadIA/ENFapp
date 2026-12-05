@@ -1,4 +1,4 @@
-const V = 'enfapp-v56';
+const V = 'enfapp-v66';
 const SH = [
   '/',
   '/manifest.webmanifest',
@@ -244,6 +244,13 @@ async function checkBgReminders() {
   try {
     const data = await getCacheJson('/__enfapp_shifts.json', null);
     if (!data) return;
+    // Se já houver janela visível e focada em primeiro plano, o relógio em tempo real do app (rtAlarmTick) já dispara o alerta sem duplicar
+    let hasVisibleClient = false;
+    try {
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      hasVisibleClient = wins.some((c) => c && c.visibilityState === 'visible');
+    } catch {}
+    if (hasVisibleClient) return;
     const fired = await getCacheJson('/__enfapp_prev_fired.json', {});
     let changed = false;
     let badgeInc = 0;

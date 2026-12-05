@@ -1,7 +1,9 @@
 import 'dotenv/config';
 import crypto from 'crypto';
+import dns from 'dns';
 import express from 'express';
 import fs from 'fs';
+import net from 'net';
 import path from 'path';
 import {fileURLToPath} from 'url';
 import {GoogleGenAI, ThinkingLevel, Type} from '@google/genai';
@@ -100,7 +102,10 @@ async function getAuthenticatedUser(
     const response = await fetch(config.url + '/auth/v1/user', {
       headers: {apikey: config.apiKey, Authorization: 'Bearer ' + token},
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      console.warn('[auth:verify-user:status]', response.status);
+      return null;
+    }
     const user = (await response.json().catch(() => null)) as {id?: unknown; email?: unknown} | null;
     if (!user || typeof user.id !== 'string' || !user.id) return null;
     return {
@@ -201,8 +206,44 @@ async function startServer() {
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-DNS-Prefetch-Control', 'off');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
     next();
   });
+
+  // Lightweight in-memory sliding-window rate limiter for costly AI/write endpoints
+  const rateBuckets = new Map<string, {count: number; resetAt: number}>();
+  const checkRateLimit = (bucketKey: string, maxReq: number, windowMs: number): boolean => {
+    const now = Date.now();
+    if (rateBuckets.size > 4000) {
+      for (const [k, v] of rateBuckets) {
+        if (v.resetAt <= now) rateBuckets.delete(k);
+      }
+    }
+    const entry = rateBuckets.get(bucketKey);
+    if (!entry || entry.resetAt <= now) {
+      rateBuckets.set(bucketKey, {count: 1, resetAt: now + windowMs});
+      return true;
+    }
+    if (entry.count >= maxReq) return false;
+    entry.count++;
+    return true;
+  };
+  const enforceApiRate = (
+    req: express.Request,
+    res: express.Response,
+    routeId: string,
+    userId: string,
+    maxReq: number,
+    windowMs: number
+  ): boolean => {
+    const key = `${routeId}:${userId || req.ip || 'anon'}`;
+    if (!checkRateLimit(key, maxReq, windowMs)) {
+      res.status(429).json({error: 'Muitas solicitações em sequência. Aguarde alguns segundos e tente novamente.'});
+      return false;
+    }
+    return true;
+  };
 
   // CORS para chamadas /api/* vindas do APK Android (Capacitor https://localhost), PWA ou APP_URL
   const appOrigin = (() => {
@@ -357,30 +398,123 @@ async function startServer() {
     return null;
   };
 
+  const isPrivateOrReservedIp = (rawIp: string): boolean => {
+    const ip = rawIp.replace(/^\[|\]$/g, '').trim().toLowerCase();
+    if (!ip) return true;
+    // IPv4-mapped IPv6 (e.g., ::ffff:127.0.0.1 or ::ffff:7f00:1)
+    if (ip.startsWith('::ffff:')) {
+      const mapped = ip.slice(7);
+      if (net.isIPv4(mapped)) return isPrivateOrReservedIp(mapped);
+      const hexParts = mapped.split(':');
+      if (hexParts.length === 2) {
+        const hi = parseInt(hexParts[0], 16);
+        const lo = parseInt(hexParts[1], 16);
+        if (Number.isFinite(hi) && Number.isFinite(lo)) {
+          return isPrivateOrReservedIp(`${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`);
+        }
+      }
+      return true;
+    }
+    if (net.isIPv4(ip)) {
+      const oct = ip.split('.').map(Number);
+      if (oct.length !== 4 || oct.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+      const [a, b] = oct;
+      return (
+        a === 0 ||
+        a === 10 ||
+        a === 127 ||
+        (a === 100 && b >= 64 && b <= 127) || // CGNAT 100.64.0.0/10
+        (a === 169 && b === 254) || // Link-local / Cloud metadata
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168) ||
+        (a === 192 && b === 0 && oct[2] === 0) ||
+        (a === 198 && (b === 18 || b === 19)) || // Benchmarking
+        a >= 224 // Multicast / Reserved
+      );
+    }
+    if (net.isIPv6(ip)) {
+      return (
+        ip === '::' ||
+        ip === '::1' ||
+        /^0*:0*:0*:0*:0*:0*:0*:[01]$/.test(ip) ||
+        /^f[cd]/i.test(ip) || // ULA fc00::/7
+        /^fe[89ab]/i.test(ip) || // Link-local fe80::/10
+        /^ff/i.test(ip) // Multicast
+      );
+    }
+    return false;
+  };
+
   const isSafePublicHttpUrl = (raw: string): URL | null => {
     try {
       const u = new URL(raw);
       if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-      const host = u.hostname.toLowerCase();
+      if (u.username || u.password) return null;
+      const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
       if (
         !host ||
         host === 'localhost' ||
+        host.endsWith('.localhost') ||
         host.endsWith('.local') ||
         host.endsWith('.internal') ||
-        host === '::1' ||
-        /^127\./.test(host) ||
-        /^10\./.test(host) ||
-        /^192\.168\./.test(host) ||
-        /^169\.254\./.test(host) ||
-        /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-        /^0\./.test(host)
+        host.endsWith('.arpa') ||
+        isPrivateOrReservedIp(host)
       ) {
         return null;
       }
+      // Reject purely numeric/hex/octal obfuscated IPv4 hostnames
+      if (/^(?:0x[0-9a-f]+|\d+)$/i.test(host)) return null;
       return u;
     } catch {
       return null;
     }
+  };
+
+  const assertHostResolvesPublic = async (urlObj: URL): Promise<boolean> => {
+    try {
+      const host = urlObj.hostname.replace(/^\[|\]$/g, '');
+      if (net.isIP(host)) return !isPrivateOrReservedIp(host);
+      const records = await dns.promises.lookup(host, {all: true, verbatim: true});
+      if (!records.length) return false;
+      return records.every((r) => !isPrivateOrReservedIp(r.address));
+    } catch {
+      return false;
+    }
+  };
+
+  const fetchPublicTextSafe = async (initialUrl: URL, maxBytes = 60000): Promise<string> => {
+    let currentUrl: URL = initialUrl;
+    for (let hop = 0; hop < 4; hop++) {
+      if (!(await assertHostResolvesPublic(currentUrl))) return '';
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5500);
+      try {
+        const r = await fetch(currentUrl.toString(), {
+          signal: ctrl.signal,
+          redirect: 'manual',
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36',
+            Accept: 'text/html,application/json,text/plain,*/*',
+          },
+        });
+        if (r.status >= 300 && r.status < 400) {
+          const loc = r.headers.get('location');
+          if (!loc) return '';
+          const nextUrl = isSafePublicHttpUrl(new URL(loc, currentUrl).toString());
+          if (!nextUrl) return '';
+          currentUrl = nextUrl;
+          continue;
+        }
+        if (!r.ok) return '';
+        const ct = String(r.headers.get('content-type') || '').toLowerCase();
+        if (ct && !/(?:text\/|application\/(?:json|xhtml\+xml|xml))/.test(ct)) return '';
+        const text = await r.text();
+        return text.slice(0, maxBytes);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return '';
   };
 
   const parseJsonLoose = <T,>(raw: string, fallback: T): T => {
@@ -410,6 +544,7 @@ async function startServer() {
         res.status(401).json({error: 'Entre na sua conta para usar a câmera inteligente.'});
         return;
       }
+      if (!enforceApiRate(req, res, 'scan-product', authUser.id, 20, 60_000)) return;
       const {imageBase64, mimeType} = req.body || {};
       if (!imageBase64 || typeof imageBase64 !== 'string') {
         res.status(400).json({error: 'Imagem do produto não recebida.'});
@@ -529,6 +664,7 @@ async function startServer() {
         res.status(401).json({error: 'Entre na sua conta para consultar produtos por código.'});
         return;
       }
+      if (!enforceApiRate(req, res, 'resolve-code', authUser.id, 30, 60_000)) return;
       const rawCode = String(req.body?.code || '').trim().slice(0, 2000);
       const format = String(req.body?.format || '').trim().toLowerCase();
       if (!rawCode) {
@@ -633,19 +769,8 @@ async function startServer() {
       if (pubUrl) {
         let pageText = '';
         try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 5500);
-          const r = await fetch(pubUrl.toString(), {
-            signal: ctrl.signal,
-            redirect: 'follow',
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36',
-              Accept: 'text/html,application/json,text/plain,*/*',
-            },
-          });
-          clearTimeout(timer);
-          if (r.ok) {
-            const rawHtml = (await r.text()).slice(0, 60000);
+          const rawHtml = await fetchPublicTextSafe(pubUrl, 60000);
+          if (rawHtml) {
             pageText = rawHtml
               .replace(/<script[\s\S]*?<\/script>/gi, ' ')
               .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -860,6 +985,7 @@ async function startServer() {
       const authorization = req.headers.authorization || '';
       const userId = await getTranscriptionUserId(authorization, config);
       if (!userId) { res.status(401).json({error: 'Entre na sua conta para usar a transcrição.'}); return; }
+      if (!enforceApiRate(req, res, 'transcribe-audio', userId, 12, 60_000)) return;
       if (!(process.env.GEMINI_API_KEY || process.env.API_KEY)) {
         res.status(503).json({error: 'Transcrição indisponível neste servidor.'}); return;
       }
@@ -1024,6 +1150,7 @@ async function startServer() {
         res.status(401).json({error: 'Entre na sua conta para publicar seu cartão digital.'});
         return;
       }
+      if (!enforceApiRate(req, res, 'bio-publish', authUser.id, 15, 60_000)) return;
       const b = req.body || {};
       const clip = (v: unknown, max = 240) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
       const nome = clip(b.nome, 100);
@@ -1113,13 +1240,20 @@ async function startServer() {
   });
 
   if (!isProd) {
-    const {createServer: createViteServer} = await import('vite');
-    const vite = await createViteServer({
-      server: {middlewareMode: true, hmr: false},
-      appType: 'spa',
+    const viteReady = (async () => {
+      const {createServer: createViteServer} = await import('vite');
+      return createViteServer({
+        server: {middlewareMode: true, hmr: false},
+        appType: 'spa',
+      });
+    })();
+    viteReady.catch((err) => {
+      console.error('[vite:init]', err);
     });
+
     app.get(['/b/:slug', '/b/:slug/'], async (req, res, next) => {
       try {
+        const vite = await viteReady;
         const slug = sanitizeBioSlug(req.params.slug || '');
         const store = readBiosStore();
         const record = store[slug] || null;
@@ -1135,7 +1269,14 @@ async function startServer() {
     app.use('/api', (_req, res) => {
       res.status(404).json({error: 'Rota de API não encontrada.'});
     });
-    app.use(vite.middlewares);
+    app.use(async (req, res, next) => {
+      try {
+        const vite = await viteReady;
+        vite.middlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.get(['/b/:slug', '/b/:slug/'], (req, res) => {
